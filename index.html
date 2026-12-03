@@ -289,6 +289,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"life" "biz" "side";grid-template-rows:auto}.dec{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.top>div:first-child{flex-basis:100%}.stat b{font-size:20px}.speed{flex:1}.speed button{flex:1}.stats{gap:6px 20px;flex-basis:100%}#biz{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.grow{animation:none}.pop{display:none}}
+.savewarn{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,440px);background:#3a1418;color:#ffd9dc;border:1px solid #c0444f;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0008}.savewarn button{margin-left:8px;background:#c0444f;color:#fff;border:0;border-radius:8px;padding:4px 12px;font:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -2504,7 +2505,9 @@ box.addEventListener('click',e=>{const t=e.target.closest('[data-slotplay],[data
  else if(d.slotnew){const i=+d.slotnew;try{localStorage.removeItem(slotKey(i));localStorage.removeItem(metaKey(i))}catch(_){}switchSlot(i)}
  else if(d.slotdel){const i=+d.slotdel;if(slotDel!==i){slotDel=i;openSlots();return}slotDel=null;try{localStorage.removeItem(slotKey(i));localStorage.removeItem(metaKey(i))}catch(_){}toast('Character deleted',`Slot ${i+1} is empty now.`);openSlots()}
 });
-function save(){S.seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}writeMeta()}
+let saveBad=false;
+function saveWarn(){if(saveBad)return;saveBad=true;const d=document.createElement('div');d.className='savewarn';d.innerHTML='<b>Your progress isn’t being saved.</b> This browser is blocking storage. Turn off Private Browsing, or open the game from your Home Screen icon. <button type="button">OK</button>';d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+function save(){S.seen=Date.now();try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);if(localStorage.getItem(KEY)!==j)throw 0}catch(_){saveWarn()}writeMeta()}
 let acc=0,last=performance.now(),saveT=0;
 function tick(){
  const now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;saveT+=dt;
@@ -2533,14 +2536,14 @@ function start(data){
  bind();
  if(S.resume&&!S.speed)S.speed=S.resume;delete S.resume;
  if(![0,1,2,4].includes(S.speed))S.speed=1;
- if(!S.me){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
+ if(!S.me||S.me.first==='You'&&!S.me.last){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
  const away=(Date.now()-(S.seen||Date.now()))/1000,days=Math.min(Math.floor(away/(DAYSEC*2)),120);
  if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash. No ad required.`;$('#away').hidden=false}
  checkUnlocks(true);if(!S.achInit)checkAch(true);
  renderAll();ro.observe($('#chart'));drawChart();
  setInterval(tick,100);hook();
 }
-function hook(){window.claude?.hot?.snapshot?.(()=>S);addEventListener('pagehide',save)}
+function hook(){window.claude?.hot?.snapshot?.(()=>S);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});try{navigator.storage?.persist?.().catch(()=>{})}catch(_){}try{localStorage.setItem('msm-probe','1');if(localStorage.getItem('msm-probe')!=='1')throw 0;localStorage.removeItem('msm-probe')}catch(_){saveWarn()}}
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
