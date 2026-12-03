@@ -33,6 +33,10 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .hbtns{display:flex;gap:8px}
+.ltease{display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;color:var(--mut)}.ltease>span{font-size:22px}.ltease b{display:block;color:var(--ink)}.ltease small{display:block;font-size:13px}
+.nextunl span{display:block;font-size:12.5px;font-weight:800;color:var(--mut)}.nextunl b{display:block;font-size:17px}.nextunl small{display:block;color:var(--mut);font-size:13px}
+#views[hidden],#views [hidden],#bankPan[hidden],#hoods[hidden],#legacy[hidden],#tabs[hidden],.nextunl[hidden]{display:none!important}
+#views button.new{position:relative}#views button.new::after{content:'NEW';position:absolute;top:-8px;right:6px;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;letter-spacing:.04em}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 32px;padding-top:18px;padding-bottom:16px}
 .top h1{font-size:clamp(28px,3.4vw,40px)}
 .sub{margin:4px 0 0;color:var(--mut);font-size:15px}
@@ -314,7 +318,8 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
   <section class="pan life" id="life"></section>
   <aside class="side">
     <div class="pan" id="goals"></div>
-    <div class="pan">
+    <div class="pan nextunl" id="nextUnl" hidden></div>
+    <div class="pan" id="bankPan">
       <h2>Bank</h2>
       <div class="fig"><svg id="chart" aria-label="Net worth over the last 180 days"></svg></div>
       <div class="kv"><span>Loan</span><b id="loan">$0</b></div>
@@ -634,7 +639,7 @@ function stepDay(offline){
  {const k=stat();if(tot>0)k.earned+=tot;if(tot>k.best)k.best=tot;const nw=S.hist[S.hist.length-1];if(nw>k.peak)k.peak=nw}
  if(S.day>=S.nextBday){S.nextBday+=YEAR;birthday(offline)}
  checkHoods(offline);
- stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);
+ stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);checkUnlocks(offline);
  if(offline)return;
  if(!S.event&&S.day>=S.nextEv)newEvent();
  for(const g of GOALS)if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.cash+=g.r;log(`Goal reached: ${g.t}${g.r?` (+${fmt(g.r)})`:''}.`);toast('Goal reached',g.t+(g.r?` · +${fmt(g.r)} bonus`:''),'good')}
@@ -1094,7 +1099,7 @@ function homesHTML(){
   <div class="acts"><button class="btn" data-pbuy="${k}" data-cost="${price}" ${S.cash<price?'disabled':''}>Buy for ${fmt(price)}</button></div></div></article>`};
  return`<p class="hint">Live in one home, rent out the rest, and renovate to raise their value. Prices rise about 3% a year.</p>
  <div class="pstats"><div><span>Home</span><b>${hp?esc(pdef(hp.key,hp.c).name):'Your parents’ place'}</b></div><div><span>Properties</span><b>${mine.length}</b></div><div><span>Total value</span><b>${fmt(worth)}</b></div><div><span>Rent</span><b class="pos">+${fmt(rent)}/day</b></div></div>
- ${(()=>{const vw=S.hvw||(mine.length?'mine':'shop'),aff=S.haff,list=aff?forSale.filter(k=>pprice(k,cid)<=S.cash):forSale;return`<div class="seg subnav ivw"><button data-hvw="mine" aria-pressed="${vw==='mine'}">Homes you own · ${mine.length}</button><button data-hvw="shop" aria-pressed="${vw==='shop'}">For sale in ${c.name} · ${forSale.length}</button>${vw==='shop'?`<button data-haff aria-pressed="${!!aff}">Only what I can afford</button>`:''}</div>`+(vw==='mine'?(mine.length?`<div class="pgrid">${mine.map(own).join('')}</div>`:`<p class="hint">You don’t own a home yet. <button class="linkbtn" data-hvw="shop">See homes for sale</button></p>`):`<div class="pgrid">${list.map(sale).join('')||(aff?'<p class="hint">Nothing here you can afford yet.</p>':'<p>You own every home for sale here.</p>')}</div>`)})()}
+ ${(()=>{const vw=S.hvw||(mine.length?'mine':'shop'),aff=S.haff,[fv,fh,fn]=shopCut(forSale,k=>pprice(k,cid)),list=aff?fv.filter(k=>pprice(k,cid)<=S.cash):fv;return`<div class="seg subnav ivw"><button data-hvw="mine" aria-pressed="${vw==='mine'}">Homes you own · ${mine.length}</button><button data-hvw="shop" aria-pressed="${vw==='shop'}">For sale in ${c.name} · ${forSale.length}</button>${vw==='shop'?`<button data-haff aria-pressed="${!!aff}">Only what I can afford</button>`:''}</div>`+(vw==='mine'?(mine.length?`<div class="pgrid">${mine.map(own).join('')}</div>`:`<p class="hint">You don’t own a home yet. <button class="linkbtn" data-hvw="shop">See homes for sale</button></p>`):`<div class="pgrid">${list.map(sale).join('')||(aff?'<p class="hint">Nothing here you can afford yet.</p>':'<p>You own every home for sale here.</p>')}</div>`+lockTease(fh,fn,'homes'))})()}
  <p class="hint" style="margin-top:12px">Each city you open has its own homes for sale. Switch cities with the tabs above.</p>`;
 }
 /* ---------- items: vehicles and collections ---------- */
@@ -1420,26 +1425,29 @@ function houseArt(art,cond,done=[]){
  return`<svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
 }
 let isell=null;
+const ISUBS=()=>[["home","Residence",homeP()],...Object.keys(SHOP).map(k=>[k,SHOP[k].tab,ul(k==='car'||k==='boat'?'items':k)]),['col','Collections',ul('col')]].filter(x=>x[2]);
 function itemsPage(){
+ if(!ISUBS().some(x=>x[0]===(S.isub||'car')))S.isub='car';
  const sub=S.isub||'car',mine=items(),worth=mine.reduce((a,it)=>a+it.val,0),up=upkeepTotal(),gc=garageCap(),gu=garageUsed();
- const nav=`<div class="seg subnav" role="tablist">${[["home","Residence"],...Object.keys(SHOP).map(k=>[k,SHOP[k].tab]),['col','Collections']].map(([k,l])=>`<button data-isub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
+ const nav=`<div class="seg subnav" role="tablist">${ISUBS().map(([k,l])=>`<button data-isub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
  const stats=`<div class="pstats"><div><span>Items owned</span><b>${mine.length}</b></div><div><span>Total value</span><b>${fmt(worth)}</b></div><div><span>Upkeep</span><b class="${up?'neg':''}">${up?'−'+fmt(up)+'/day':'$0'}</b></div><div><span>Garage spaces</span><b>${gu} of ${gc} used</b> <button class="linkbtn" data-goto-garages>Garages</button></div></div>`;
  const own=it=>{const d=idef(it),ch=it.val/it.paid-1;return`<article class="icard own"><div class="pic">${itemArt(d.art||d.set.icon,d.col,d.opts)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">Worth <b>${fmt(it.val)}</b> <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</span> · paid ${fmt(it.paid)}${d.upkeep?` · upkeep ${fmt(it.paid*d.upkeep/YEAR)}/day`:''}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div></div></article>`};
  let body='';
  if(sub==="home")body=residenceHTML();
  else if(sub!=="col"){const sh=SHOP[sub],my=mine.filter(it=>it.cat===sub);
   const vw=(S.ivw||{})[sub]||(my.length?'mine':'shop'),aff=S.iaff;const tg=`<div class="seg subnav ivw"><button data-ivw="mine" aria-pressed="${vw==='mine'}">Yours · ${my.length}</button><button data-ivw="shop" aria-pressed="${vw==='shop'}">${sub==='car'||sub==='movie'?'Showroom':'For sale'} · ${sh.items.length}</button>${vw==='shop'?`<button data-iaff aria-pressed="${!!aff}">Only what I can afford</button>`:''}</div>`;
-  body=`<p class="hint">${sh.note}</p>${tg}${vw==='mine'?(my.length?`<div class="igrid">${my.map(own).join('')}</div>`:`<p class="hint">You don’t own any yet. <button class="linkbtn" data-ivw="shop">Browse what’s for sale</button></p>`):showroom(aff?{...sh,items:sh.items.filter(r=>r[2]<=S.cash)}:sh,sub,r=>{const[k,n,price,art,col,joy,fame]=r,noRoom=sh.garage&&gu>=gc;const oc=my.filter(it=>it.key===k).length;
-   return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/YEAR)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})}`}
+  body=`<p class="hint">${sh.note}</p>${tg}${vw==='mine'?(my.length?`<div class="igrid">${my.map(own).join('')}</div>`:`<p class="hint">You don’t own any yet. <button class="linkbtn" data-ivw="shop">Browse what’s for sale</button></p>`):(()=>{const[vis,hn,nx]=shopCut(sh.items,r=>r[2]);return showroom({...sh,items:aff?vis.filter(r=>r[2]<=S.cash):vis},sub,r=>{const[k,n,price,art,col,joy,fame]=r,noRoom=sh.garage&&gu>=gc;const oc=my.filter(it=>it.key===k).length;
+   return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/YEAR)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})+lockTease(hn,nx,'items')})()}`}
  else body=`<p class="hint">Collectibles gain value every year. Complete a set for a fame and happiness bonus. Retro cars need garage space.</p>`+COLL.map(set=>{const have=set.items.filter(r=>mine.some(it=>it.cat==='col'&&it.set===set.id&&it.key===r[0])).length,done=S.sets?.[set.id];
   return`<section class="set"><div class="seth"><h3>${set.name}</h3><span class="${done?'pos':''}">${have} of ${set.items.length}${done?' · complete!':' · complete the set for +5 fame'}</span></div><div class="igrid small">${set.items.map(r=>{const[k,n,price,col]=r,it=mine.find(x=>x.cat==='col'&&x.set===set.id&&x.key===k),noRoom=set.garage&&gu>=gc;
    return`<article class="icard${it?' own':''}"><div class="pic">${itemArt(set.icon,col)}</div><div class="pb"><h3>${n}</h3>${it?`<p class="meta">Worth <b>${fmt(it.val)}</b> · paid ${fmt(it.paid)}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div>`:`${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="col|${set.id}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>Buy for ${fmt(price)}</button></div>`}</div></article>`}).join('')}</div></section>`}).join('');
  return`<div class="sh"><h2>Items</h2><p>Cars, aircraft, boats and collections. Buy what you love: they add happiness and fame, and collectibles grow in value.</p></div>${nav}${stats}${body}`;
 }
 function showroom(sh,sub,card){
+ let f=S.cfilt||'all';
  if(sub!=='car')return`<h3 class="tierh">${sh.name}</h3><div class="igrid">${sh.items.map(card).join('')}</div>`;
- const f=S.cfilt||'all',grp=k=>sh.items.filter(r=>r[7].cls===k).sort((a,b)=>a[2]-b[2]);
- return`<h3 class="tierh">${sh.name} · ${sh.items.length} cars</h3><div class="seg subnav cfilt">${[['all','All'],...CARCLS].map(([k,l])=>`<button data-cfilt="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>`+CARCLS.filter(([k])=>f==='all'||f===k).map(([k,l])=>`<section class="set"><div class="seth"><h3>${l}</h3><span>${grp(k).length} cars</span></div><div class="igrid">${grp(k).map(card).join('')}</div></section>`).join('');
+ const grp=k=>sh.items.filter(r=>r[7].cls===k).sort((a,b)=>a[2]-b[2]);if(f!=='all'&&!grp(f).length)f='all';
+ return`<h3 class="tierh">${sh.name} · ${sh.items.length} cars</h3><div class="seg subnav cfilt">${[['all','All'],...CARCLS.filter(([k])=>grp(k).length)].map(([k,l])=>`<button data-cfilt="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>`+CARCLS.filter(([k])=>(f==='all'||f===k)&&grp(k).length).map(([k,l])=>`<section class="set"><div class="seth"><h3>${l}</h3><span>${grp(k).length} cars</span></div><div class="igrid">${grp(k).map(card).join('')}</div></section>`).join('');
 }
 function renderItems(){$('#items').innerHTML=itemsPage()}
 document.getElementById('items').addEventListener('click',e=>{
@@ -1534,7 +1542,7 @@ function isleArt(is,sel){
 let isleSel=null,isleView=null;
 function islandsHTML(){
  const mine=islands(),m=S.me;
- const sale=ISLES.filter(d=>!mine.some(x=>x.id===d.id)).map(d=>{const u=m.fame<d.fame;return`<article class="icard"><div class="pic">${isleArt({id:d.id,plots:Array(d.plots).fill(null),pop:0})}</div><div class="pb"><h3>${d.name}</h3><p class="meta">${d.note}</p><p class="meta">${d.plots} building plots${u?` · <span class="neg">needs fame ${d.fame} (you: ${Math.floor(m.fame)})</span>`:''}</p><div class="acts"><button class="btn" data-isle-buy="${d.id}" data-cost="${d.price}" data-block="${u?1:0}" ${S.cash<d.price||u?'disabled':''}>Buy for ${fmt(d.price)}</button></div></div></article>`}).join('');
+ const[isv,ish,isn]=shopCut(ISLES.filter(d=>!mine.some(x=>x.id===d.id)),d=>d.price),sale=isv.map(d=>{const u=m.fame<d.fame;return`<article class="icard"><div class="pic">${isleArt({id:d.id,plots:Array(d.plots).fill(null),pop:0})}</div><div class="pb"><h3>${d.name}</h3><p class="meta">${d.note}</p><p class="meta">${d.plots} building plots${u?` · <span class="neg">needs fame ${d.fame} (you: ${Math.floor(m.fame)})</span>`:''}</p><div class="acts"><button class="btn" data-isle-buy="${d.id}" data-cost="${d.price}" data-block="${u?1:0}" ${S.cash<d.price||u?'disabled':''}>Buy for ${fmt(d.price)}</button></div></div></article>`}).join('');
  let own='';
  if(mine.length){const is=mine.find(x=>x.id===isleView)||mine[0];isleView=is.id;const d=isleDef(is.id),st=isleStats(is),hasDock=is.plots.some(b=>b&&b.key==='dock');
   const tabs=mine.length>1?`<div class="seg subnav">${mine.map(x=>`<button data-isle-view="${x.id}" aria-pressed="${x.id===is.id}">${isleDef(x.id).name}</button>`).join('')}</div>`:'';
@@ -1549,11 +1557,12 @@ function islandsHTML(){
   <div class="pstats isst"><div><span>Residents</span><b>${num(is.pop||0)}</b><small>room for ${num(st.house)}</small></div><div><span>Visitors a day</span><b>${num(st.tour)}</b></div><div><span>Appeal</span><b>${Math.round(st.appeal*100)}%</b></div><div><span>Income</span><b class="pos">+${fmt(st.income)}/day</b><small>${fmt(st.biz)} shops · ${fmt(st.rent)} rent</small></div></div>
   ${st.need?`<p class="meta">Your island businesses are ${Math.round(st.u*100)}% busy.${st.u<.9?' More residents and visitors would fill them up.':''}</p>`:''}
   ${panel}</div></div>`}
- return`<p class="hint">Buy an empty island and build your own town. Homes bring residents, a dock and airstrip bring visitors, parks, schools and clinics make people want to stay, and businesses earn from everyone.</p>${own}${sale?`<h3 class="tierh">Islands for sale</h3><div class="igrid">${sale}</div>`:''}`;
+ return`<p class="hint">Buy an empty island and build your own town. Homes bring residents, a dock and airstrip bring visitors, parks, schools and clinics make people want to stay, and businesses earn from everyone.</p>${own}${sale?`<h3 class="tierh">Islands for sale</h3><div class="igrid">${sale}</div>`:''}${lockTease(ish,isn,'islands')}`;
 }
 /* ---------- properties sub-tabs, garages and islands input ---------- */
 function renderProps(){
- const sub=S.psub||'homes',nav=`<div class="seg subnav">${[['homes','Homes'],['garages','Garages'],['islands','Islands']].map(([k,l])=>`<button data-psub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
+ const PS=[['homes','Homes'],['garages','Garages','items'],['islands','Islands','islands']].filter(x=>!x[2]||ul(x[2]));if(!PS.some(x=>x[0]===S.psub))S.psub='homes';
+ const sub=S.psub||'homes',nav=`<div class="seg subnav">${(PS.length>1?PS:[]).map(([k,l])=>`<button data-psub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
  $('#props').innerHTML=`<div class="sh"><h2>Properties</h2></div>${nav}`+(sub==='garages'?garagesHTML():sub==='islands'?islandsHTML():homesHTML());
 }
 document.getElementById('props').addEventListener('click',e=>{
@@ -1602,7 +1611,7 @@ function stepDebts(offline){
 }
 
 function setPage(pg){S.page=pg;renderAll()}
-function pageSync(){const pg=["props","items","me","inv"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg);if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();}
+function pageSync(){const lk={me:'profile',props:'homes',items:'items',inv:'stocks'};if(lk[S.page]&&!ul(lk[S.page]))S.page='biz';if(S.unew&&S.unew[S.page]){delete S.unew[S.page];applyUnlocks()}const pg=["props","items","me","inv"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg);if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();}
 document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){setPage(b.dataset.page);window.scrollTo({top:0})}});
 document.getElementById('props').addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;const m=S.me;
@@ -1651,7 +1660,7 @@ function doUp(b,st,n){
 let sellLot=null,pickLot=0;
 function renderBiz(){
  const L=lots(),open=L.filter(Boolean),empty=L.length-open.length,c=city();
- {const rd=mrgReady().length,ownM=units().filter(u=>u.b.merged).length;var mb=`<article class="card mban${rd?' hot':''}"><div><b>Mergers${rd?` · ${rd} ready`:''}</b><small>${rd?'Combine businesses into one bigger company that earns more and frees up lots.':`Combine businesses into bigger companies, like a factory, shipping and construction company into a space agency.${ownM?` You own ${ownM}.`:''}`}</small></div><button class="btn${rd?'':' ghost'}" data-a="mergers">${rd?'See mergers':'Browse mergers'}</button></article>`}
+ {const rd=mrgReady().length,ownM=units().filter(u=>u.b.merged).length;var mb=!ul('mergers')?'':`<article class="card mban${rd?' hot':''}"><div><b>Mergers${rd?` · ${rd} ready`:''}</b><small>${rd?'Combine businesses into one bigger company that earns more and frees up lots.':`Combine businesses into bigger companies, like a factory, shipping and construction company into a space agency.${ownM?` You own ${ownM}.`:''}`}</small></div><button class="btn${rd?'':' ghost'}" data-a="mergers">${rd?'See mergers':'Browse mergers'}</button></article>`}
  $('#biz').innerHTML=mb+open.map(card).join('')+(empty?`<article class="card lotcard"><div class="ch"><span class="sw" style="background:#8d8a86"></span><h3>${empty} empty lot${empty>1?'s':''} for sale</h3></div><p class="meta">Choose from ${catalog().length} kinds of business in ${c.name}. Run what you like: there is no set path. Fill every lot in a neighborhood to revive it.</p><button class="btn" data-a="open">Open a business</button></article>`:'');
  const nx=CITIES.find(x=>x.max>c.max);
  $('#later').innerHTML=nx?`${TIERN[c.max+1]} businesses unlock in <b>${cityOf(nx.id).name}</b>.`:'';
@@ -1663,12 +1672,13 @@ function openPicker(lot){
 function drawPicker(){
  const cid=S.view,c=city(),L=lots(),have=new Set(L.filter(Boolean).map(s=>s.id));
  const hb=HOODS.map((sl,h)=>{const free=sl.filter(i=>!L[i]);return free.length?`<button data-plot="${free[0]}" aria-pressed="${HOODOF[pickLot]===h}">${hoodName(cid,h)} · ${free.length} empty</button>`:''}).join('');
- const groups=[1,2,3,4,5].filter(t=>t<=c.max).map(t=>`<h3 class="tierh">${TIERN[t]}</h3>`+catalog().filter(b=>b.tier===t).map(b=>{
+ const[cv,chn,cnx]=shopCut(catalog(),b=>buyCost(b,cid)),cvs=new Set(cv);
+ const groups=[1,2,3,4,5].filter(t=>t<=c.max&&cv.some(b=>b.tier===t)).map(t=>`<h3 class="tierh">${TIERN[t]}</h3>`+catalog().filter(b=>b.tier===t&&cvs.has(b)).map(b=>{
   const cost=buyCost(b,cid),u=unmet(b),cm=cityM(b.id),tag=cm>1?' · popular here':cm<1?' · slow here':'';
   const why=have.has(b.id)?'Already open in this city':u.length?'Needs '+u.map(k=>`${REQN[k]} ${b.req[k]} (you: ${Math.floor(S.me[k]??0)})`).join(', '):S.cash<cost?`${fmt(cost-S.cash)} more needed`:'';
   return`<button class="pick" data-pick="${b.id}" ${why?'disabled':''}><span class="sw" style="background:${b.col}"></span><span class="pt"><b>${b.stages[0]}</b><small>Sells ${b.what} · grows into ${lc(b.stages[3])}${tag}${b.only?` · only in ${c.name}`:''}</small>${why?`<small class="no">${why}</small>`:''}</span><em>${fmt(cost)}</em></button>`}).join('')).join('');
  const nx=CITIES.find(x=>x.max>c.max);
- box.innerHTML=`<h2>Open a business in ${c.name}</h2><p>Pick what you want to run. Bigger businesses cost more and earn more.</p><label>Neighborhood</label><div class="seg pseg">${hb}</div>${groups}${nx?`<p class="hint" style="margin-top:12px">${TIERN[c.max+1]} businesses unlock in ${cityOf(nx.id).name}.</p>`:''}<div class="acts" style="margin-top:14px"><button class="btn ghost" data-x>Cancel</button></div>`;
+ box.innerHTML=`<h2>Open a business in ${c.name}</h2><p>Pick what you want to run. Bigger businesses cost more and earn more.</p><label>Neighborhood</label><div class="seg pseg">${hb}</div>${groups}${lockTease(chn,cnx,'businesses')}${nx?`<p class="hint" style="margin-top:12px">${TIERN[c.max+1]} businesses unlock in ${cityOf(nx.id).name}.</p>`:''}<div class="acts" style="margin-top:14px"><button class="btn ghost" data-x>Cancel</button></div>`;
 }
 function buyBiz(b,lot){
  const cid=S.view,L=lots(),cost=buyCost(b,cid),hn=hoodName(cid,HOODOF[lot]);
@@ -1683,7 +1693,7 @@ function renderLife(){
  const fam=[m.partner?`${m.married?'Married to':'Dating'} ${esc(m.partner)}`:'Single',`Favorite color: ${LOOK.favN[m.look.fav].toLowerCase()}`].join(' · ');
  const bar=(k,l,c)=>`<span>${l}</span><div class="meter ${c}"><i style="width:${m[k]}%"></i></div><b>${Math.round(m[k])}</b>`;
  const sp=Math.round((smartsM()-1)*100),fp=Math.round((fameM()-1)*100),u=unmanaged();
- $('#life').innerHTML=`<div class="me">${avatar(m)}<div style="flex:1"><h2>${esc(m.first)} ${esc(m.last)}</h2><p>${LOOK.gender[m.look.gender??2]}${(m.look.gender??2)===2?' ('+LOOK.pron[m.look.pron??0]+')':''} · age ${m.age} · ${EDU[m.edu]} · lives in ${homeLabel()} <button class="linkbtn" data-goto-props>Homes</button></p></div><button class="btn ghost" data-look style="min-height:40px;padding:6px 12px;font-size:14px">Edit look</button></div>
+ $('#life').innerHTML=`<div class="me">${avatar(m)}<div style="flex:1"><h2>${esc(m.first)} ${esc(m.last)}</h2><p>${LOOK.gender[m.look.gender??2]}${(m.look.gender??2)===2?' ('+LOOK.pron[m.look.pron??0]+')':''} · age ${m.age} · ${EDU[m.edu]} · lives in ${homeLabel()}${ul('homes')?' <button class="linkbtn" data-goto-props>Homes</button>':''}</p></div><button class="btn ghost" data-look style="min-height:40px;padding:6px 12px;font-size:14px">Edit look</button></div>
  <div class="bars">${bar('health','Health','h')}${bar('happy','Happiness','p')}${bar('smarts','Smarts','s')}${bar('fame','Fame','f')}</div>
  <p class="fx">Smarts ${sp>=0?'+':''}${sp}% profit · fame +${fp}% customers${m.happy<25?' · <b class="neg">unhappy: −15% profit</b>':''}${u>2?` · ${u} businesses without managers is stressful`:''}</p>
  <p class="fam">${fam}</p>
@@ -1716,7 +1726,7 @@ function expand(cid){
 function viewCity(cid){if(!S.cities[cid])return;S.view=cid;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 function renderLog(){$('#log').innerHTML=S.log.map(l=>`<li><span>Age ${l.d}</span>${esc(l.t)}</li>`).join('')||'<li>Nothing yet.</li>'}
 let sig='';
-function renderAll(){bellSync();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
+function renderAll(){bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
 const sigOf=()=>{const m=S.me;return[S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
@@ -1816,7 +1826,7 @@ box.addEventListener('click',e=>{
  const c=e.target.closest('[data-city]');if(c){pend.city=c.dataset.city;for(const x of box.querySelectorAll('[data-city]'))x.setAttribute('aria-pressed',x===c);return}
  if(e.target.closest('[data-start]')){
   const g=BGS.find(b=>b.id===pend.bg),f=$('#fn').value.trim()||pick(FIRST),l=$('#ln').value.trim()||pick(LAST);
-  S.hometown=pend.home;S.me=makeMe(f,l,{...g.me,look:{...pend.look}});S.cash=g.cash;S.loan=g.loan||0;S.speed=1;const sb=BY[pend.starter]||BY.lemon;S.cities.river.lots[0]=newUnit(sb,'river',0,true);seedLife();
+  S.hometown=pend.home;S.unl={};S.unew={};S.me=makeMe(f,l,{...g.me,look:{...pend.look}});S.cash=g.cash;S.loan=g.loan||0;S.speed=1;const sb=BY[pend.starter]||BY.lemon;S.cities.river.lots[0]=newUnit(sb,'river',0,true);seedLife();
   log(`${f} ${l} opens a ${lc(sb.stages[0])} in ${city().name}. Every empire starts somewhere.`);dlg.hidden=true;renderAll();drawChart();save();return}
  if(e.target.closest('[data-save]')){S.me.look={...pend.look};S.speed=S.resume2||1;dlg.hidden=true;renderAll();save();return}
  if(e.target.closest('[data-cancel]')){S.speed=S.resume2||1;dlg.hidden=true;update();return}
@@ -1898,7 +1908,7 @@ function renderMe(){
   ['Decisions made',k.dec],['Decisions that timed out',k.tout],['Businesses opened',k.opened],['Businesses sold',k.sold],
   ["Companies invested in",Object.keys(port()).length],["Stock and vault profits taken",fmt(ist().real)],["Dividends earned",fmt(ist().div)],["Crypto staking earned",fmt(ist().stake||0)],["Coins launched",ist().coins||0],["Vaults built",props().filter(p=>p.vault!=null).length],["Household staff",props().reduce((a,p)=>a+hstaff(p).length,0)],['Upgrades bought',k.ups],['Money lent out',fmt((S.debts||[]).reduce((a,d)=>a+d.amt,0))],['Fame',Math.round(m.fame)],['Happiness',Math.round(m.happy)],['Health',Math.round(m.health)],['Smarts',Math.round(m.smarts)]];
  $('#me').innerHTML=`<div class="mehead">${avatar(m)}<div><h2>${esc(m.first)} ${esc(m.last)}</h2><p class="hint">${pron} · age ${m.age} · from ${cityOf('river').name} · lives in ${homeLabel()}</p></div><div class="mebtns"><button class="btn ghost" data-melook>Edit look</button><button class="btn ghost" data-meslots>Characters</button></div></div>
- <div class="pstats metiles">${tile('Balance',fmt(S.cash))}${tile('Daily income',sgn(S.lastDay),S.lastDay<0?'neg':'pos')}${tile('Net worth',fmt(nw))}${tile('Bank loan',fmt(S.loan),S.loan?'neg':'')}${tile('Lifetime earnings',fmt(k.earned))}${tile('Forbz Rich 200',myRank()?'#'+myRank():'Not yet')}</div>
+ <div class="pstats metiles">${tile('Balance',fmt(S.cash))}${tile('Daily income',sgn(S.lastDay),S.lastDay<0?'neg':'pos')}${tile('Net worth',fmt(nw))}${tile('Bank loan',fmt(S.loan),S.loan?'neg':'')}${tile('Lifetime earnings',fmt(k.earned))}${ul('rich')?tile('Forbz Rich 200',myRank()?'#'+myRank():'Not yet'):''}</div>
  <div class="mecols"><div>
  <h3 class="tierh">Daily income</h3><div class="rep">${rows.map(([l,v])=>`<div class="kv"><span>${l}</span><b class="${v<0?'neg':'pos'}">${sgn(v)}</b></div>`).join('')}<div class="kv tot"><span>Total per day</span><b class="${S.lastDay<0?'neg':'pos'}">${sgn(S.lastDay)}</b></div></div>
  <p class="hint" style="margin-top:6px"><button class="linkbtn" data-mereport>See how events are changing this</button></p>
@@ -1907,7 +1917,7 @@ function renderMe(){
  <div class="wbar" role="img" aria-label="Net worth by type">${pos.map(p=>`<i style="width:${p[1]/gross*100}%;background:${p[2]}" title="${p[0]}"></i>`).join('')}</div>
  <div class="rep">${parts.filter(p=>p[1]>0).map(p=>`<div class="kv"><span><i class="dot" style="background:${p[2]}"></i>${p[0]}</span><b>${fmt(p[1])} <small>${p[1]/gross<.01?"<1":Math.round(p[1]/gross*100)}%</small></b></div>`).join('')}${S.loan?`<div class="kv"><span>Bank loan</span><b class="neg">−${fmt(S.loan)}</b></div>`:''}<div class="kv tot"><span>Net worth</span><b>${fmt(nw)}</b></div></div>
  </div></div>
- ${richHTML()}
+ ${ul('rich')?richHTML():''}
  <div class="seth" style="margin-top:22px"><h3>Every business</h3><span>${bad?`${bad} of ${units().length} could do better`:'All running well'}</span></div>
  <div class="mectl"><div class="seg">${[['profit','Profit'],['margin','Margin'],['name','Name']].map(([v,l])=>`<button data-msort="${v}" aria-pressed="${sort===v}">${l}</button>`).join('')}</div><div class="seg">${[['all','All'],['bad','Needs attention']].map(([v,l])=>`<button data-mfilter="${v}" aria-pressed="${(S.mfilter||'all')===v}">${l}</button>`).join('')}</div></div>
  <div class="blist">${us.map(({b,st,r,mg,iss})=>`<button class="brow${iss.some(i=>i[0]>1)?' bad':iss.length?' warn':''}" data-goto="${st.c}:${st.lot}">
@@ -2014,7 +2024,8 @@ const qtys=(max,steps=[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9])=>steps.filter(v=>v
 const risk=s=>s.vol<.016?'Low':s.vol<.03?'Medium':s.vol<.05?'High':'Very high';
 let invHold=false,lastInvDraw=-1,isel=null;
 function invPage(){
- const sub=S.vsub||'stocks',nav=`<div class="seg subnav">${[['stocks','Stock market'],['crypto','Crypto'],['vault','Vaults']].map(([k,l])=>`<button data-vsub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
+ const VS=[['stocks','Stock market'],['crypto','Crypto'],['vault','Vaults']].filter(x=>ul(x[0]));if(!VS.some(x=>x[0]===S.vsub))S.vsub='stocks';
+ const sub=S.vsub||'stocks',nav=`<div class="seg subnav">${(VS.length>1?VS:[]).map(([k,l])=>`<button data-vsub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
  return nav+(sub==='vault'?vaultHTML():sub==='crypto'?cryptoHTML():stocksHTML());
 }
 function stocksHTML(){
@@ -2334,6 +2345,41 @@ function richHTML(){
  ${rk?'':`<div class="rr me out"><span>—</span><b>${me} (you)</b><small>Needs ${fmt(cut)} to enter at #200</small><em>${fmt(nw)}</em></div>`}
  <div class="rlist" id="rlist">${rows.slice(0,200+(rk?1:0)).join('')}</div><p class="hint" style="margin-top:6px">A parody list: names are playful takes on real billionaires, with net worths close to the real ones. Fortunes move every day.</p>`;
 }
+/* ---------- unlocks: features appear as your net worth grows ---------- */
+// [id, net worth needed, name shown, what it does, page to badge]
+const UNL=[
+ ['profile',500,'Profile','Your stats, every business at a glance and your net worth breakdown.','me'],
+ ['bank',1000,'The bank','Borrow money to grow faster, and see the money report.',null],
+ ['hoods',3000,'Neighborhoods','Fill every lot in a neighborhood to revive it for bonus customers.',null],
+ ['homes',10000,'Properties: homes','Buy a home to live in or rent out.','props'],
+ ['items',10000,'Items: cars and boats','Buy cars, boats and garages to keep them in.','items'],
+ ['cities',25000,'World expansion','Open your businesses in new, bigger cities.',null],
+ ['stocks',50000,'Investing: stock market','Buy shares in 50 companies and earn dividends.','inv'],
+ ['air',50000,'Items: aircraft','Planes and helicopters.','items'],
+ ['col',100000,'Items: collections','Collectibles that grow in value. Complete sets for bonuses.','items'],
+ ['crypto',250000,'Investing: crypto','Trade parody coins, stake them, or launch your own.','inv'],
+ ['movie',1e6,'Items: movie cars','Famous cars from the movies.','items'],
+ ['islands',5e6,'Properties: islands','Buy a private island and build a town on it.','props'],
+ ['vault',5e6,'Investing: vaults','Store gold, silver and diamonds in your mansion.','inv'],
+ ['mergers',2.5e7,'Mergers','Combine businesses into bigger companies.',null],
+ ['rich',1e9,'Forbz Rich 200','See where you rank among the richest people alive.','me']
+];
+const UBY=Object.fromEntries(UNL.map(u=>[u[0],u]));
+const ul=id=>!!(S.unl&&S.unl[id]);
+const reachV=()=>Math.max(S.cash,netWorth(),1000)*2;
+function checkUnlocks(silent){
+ const first=!S.unl;S.unl=S.unl||{};S.unew=S.unew||{};const nw=Math.max(netWorth(),S.stat?.peak||0);let any=false;
+ for(const[id,at,name,what,pg]of UNL)if(!S.unl[id]&&nw>=at){S.unl[id]=1;any=true;if(!silent&&!first){if(pg)S.unew[pg]=1;S.unseenU=(S.unseenU||[]);S.unseenU.push(id);toast(`Unlocked: ${name}`,what,'good')}}
+ if(any&&S.me)applyUnlocks();
+}
+const nextUnlock=()=>UNL.find(u=>!ul(u[0]));
+function lockTease(n,next,what){return n?`<div class="ltease"><span>🔒</span><div><b>${n} more ${what} unlock as you get richer</b><small>${next?`Next one at ${fmt(next)} net worth`:''}</small></div></div>`:''}
+function shopCut(list,price){const r=reachV(),vis=list.filter(x=>price(x)<=r),hid=list.filter(x=>price(x)>r);return[vis,hid.length,hid.length?Math.min(...hid.map(price))/2:0]}
+function applyUnlocks(){
+ for(const b of document.querySelectorAll('#views [data-page]')){const pg=b.dataset.page,ok=pg==='biz'||(pg==='me'&&ul('profile'))||(pg==='props'&&ul('homes'))||(pg==='items'&&ul('items'))||(pg==='inv'&&ul('stocks'));b.hidden=!ok;b.classList.toggle('new',!!(S.unew||{})[pg])}
+ $('#views').hidden=!ul('profile');$('#bankPan').hidden=!ul('bank');$('#hoods').hidden=!ul('hoods');$('#legacy').hidden=!ul('cities');$('#tabs').hidden=!ul('cities')&&openCities().length<2;
+ const nx=nextUnlock(),el=$('#nextUnl');if(el){el.hidden=!nx;if(nx)el.innerHTML=`<span>🔒 Next unlock</span><b>${nx[2]}</b><small>at ${fmt(nx[1])} net worth · ${Math.min(100,Math.floor(Math.max(0,netWorth())/nx[1]*100))}% there</small>`}
+}
 /* ---------- loop and saving ---------- */
 /* ---------- characters: up to 3 separate saves ---------- */
 const SLOTS=3,slotKey=i=>i===0?'msm-save-v3':'msm-save-v3-s'+(i+1),metaKey=i=>'msm-meta-'+(i+1);
@@ -2390,6 +2436,7 @@ function start(data){
  if(!S.me){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
  const away=(Date.now()-(S.seen||Date.now()))/1000,days=Math.min(Math.floor(away/(DAYSEC*2)),120);
  if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash. No ad required.`;$('#away').hidden=false}
+ checkUnlocks(true);
  renderAll();ro.observe($('#chart'));drawChart();
  setInterval(tick,100);hook();
 }
