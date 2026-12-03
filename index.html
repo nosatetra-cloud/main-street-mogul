@@ -33,6 +33,8 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .hbtns{display:flex;gap:8px}
+.achsum{display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:inherit;font:inherit;padding:14px;cursor:pointer}.achsum:hover{border-color:var(--ink)}.achbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.achbar i{display:block;height:100%;background:linear-gradient(90deg,#c98a4a,#e8b923,#7fd6e8)}.achtiers{display:flex;gap:16px}.achtiers span{display:flex;align-items:center;gap:4px;font-weight:800}.achrecent{display:flex;gap:12px;flex-wrap:wrap}.achrecent span{display:flex;flex-direction:column;align-items:center;width:72px;text-align:center}.achrecent small{font-size:11.5px;font-weight:700;line-height:1.2}.achsum em{font-style:normal;font-weight:800;font-size:14px;color:var(--blue)}
+.alist{display:flex;flex-direction:column;gap:6px}.arow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px}.arow.on{border-color:color-mix(in srgb,#e8b923 50%,var(--line))}.arow small{display:block;color:var(--mut);font-size:13px}.arow small.pos{color:var(--green);font-weight:700}.atier{font-size:11.5px;font-weight:800;margin-left:4px}.arow .meter{height:6px;margin:4px 0 2px}
 .ltease{display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;color:var(--mut)}.ltease>span{font-size:22px}.ltease b{display:block;color:var(--ink)}.ltease small{display:block;font-size:13px}
 .nextunl span{display:block;font-size:12.5px;font-weight:800;color:var(--mut)}.nextunl b{display:block;font-size:17px}.nextunl small{display:block;color:var(--mut);font-size:13px}
 #views[hidden],#views [hidden],#bankPan[hidden],#hoods[hidden],#legacy[hidden],#tabs[hidden],.nextunl[hidden]{display:none!important}
@@ -639,7 +641,7 @@ function stepDay(offline){
  {const k=stat();if(tot>0)k.earned+=tot;if(tot>k.best)k.best=tot;const nw=S.hist[S.hist.length-1];if(nw>k.peak)k.peak=nw}
  if(S.day>=S.nextBday){S.nextBday+=YEAR;birthday(offline)}
  checkHoods(offline);
- stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);checkUnlocks(offline);
+ stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);checkUnlocks(offline);checkAch(offline);
  if(offline)return;
  if(!S.event&&S.day>=S.nextEv)newEvent();
  for(const g of GOALS)if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.cash+=g.r;log(`Goal reached: ${g.t}${g.r?` (+${fmt(g.r)})`:''}.`);toast('Goal reached',g.t+(g.r?` · +${fmt(g.r)} bonus`:''),'good')}
@@ -1781,7 +1783,7 @@ $('#life').addEventListener('click',e=>{const t=e.target.closest('[data-act]');i
 $('#dec').addEventListener('click',e=>{const t=e.target.closest('[data-o]');if(t&&!t.disabled)choose(+t.dataset.o)});
 document.querySelector('.speed').addEventListener('click',e=>{const t=e.target.closest('[data-sp]');if(t&&dlg.hidden){S.speed=+t.dataset.sp;update()}});
 $('#borrow').addEventListener('click',e=>{const a=+e.currentTarget.dataset.amt;if(a>0){S.loan+=a;S.cash+=a;log(`Borrowed ${fmt(a)}.`);renderLog();update()}});
-$('#repay').addEventListener('click',()=>{const a=Math.min(S.loan,S.cash);if(a>0){S.loan-=a;S.cash-=a;log(`Repaid ${fmt(a)}.`);renderLog();update()}});
+$('#repay').addEventListener('click',()=>{const a=Math.min(S.loan,S.cash);if(a>0){S.loan-=a;S.cash-=a;if(S.loan<1)stat().repaid=1;log(`Repaid ${fmt(a)}.`);renderLog();update()}});
 for(const sel of['#legacy','#tabs'])$(sel).addEventListener('click',e=>{
  const v=e.target.closest('[data-view]');if(v&&!v.disabled){viewCity(v.dataset.view);return}
  const x=e.target.closest('[data-expand]');if(x&&!x.disabled){expand(x.dataset.expand);return}
@@ -1826,7 +1828,7 @@ box.addEventListener('click',e=>{
  const c=e.target.closest('[data-city]');if(c){pend.city=c.dataset.city;for(const x of box.querySelectorAll('[data-city]'))x.setAttribute('aria-pressed',x===c);return}
  if(e.target.closest('[data-start]')){
   const g=BGS.find(b=>b.id===pend.bg),f=$('#fn').value.trim()||pick(FIRST),l=$('#ln').value.trim()||pick(LAST);
-  S.hometown=pend.home;S.unl={};S.unew={};S.me=makeMe(f,l,{...g.me,look:{...pend.look}});S.cash=g.cash;S.loan=g.loan||0;S.speed=1;const sb=BY[pend.starter]||BY.lemon;S.cities.river.lots[0]=newUnit(sb,'river',0,true);seedLife();
+  S.hometown=pend.home;S.unl={};S.unew={};S.ach={};S.achInit=1;S.me=makeMe(f,l,{...g.me,look:{...pend.look}});S.cash=g.cash;S.loan=g.loan||0;S.speed=1;const sb=BY[pend.starter]||BY.lemon;S.cities.river.lots[0]=newUnit(sb,'river',0,true);seedLife();
   log(`${f} ${l} opens a ${lc(sb.stages[0])} in ${city().name}. Every empire starts somewhere.`);dlg.hidden=true;renderAll();drawChart();save();return}
  if(e.target.closest('[data-save]')){S.me.look={...pend.look};S.speed=S.resume2||1;dlg.hidden=true;renderAll();save();return}
  if(e.target.closest('[data-cancel]')){S.speed=S.resume2||1;dlg.hidden=true;update();return}
@@ -1917,6 +1919,7 @@ function renderMe(){
  <div class="wbar" role="img" aria-label="Net worth by type">${pos.map(p=>`<i style="width:${p[1]/gross*100}%;background:${p[2]}" title="${p[0]}"></i>`).join('')}</div>
  <div class="rep">${parts.filter(p=>p[1]>0).map(p=>`<div class="kv"><span><i class="dot" style="background:${p[2]}"></i>${p[0]}</span><b>${fmt(p[1])} <small>${p[1]/gross<.01?"<1":Math.round(p[1]/gross*100)}%</small></b></div>`).join('')}${S.loan?`<div class="kv"><span>Bank loan</span><b class="neg">−${fmt(S.loan)}</b></div>`:''}<div class="kv tot"><span>Net worth</span><b>${fmt(nw)}</b></div></div>
  </div></div>
+ ${achSummary()}
  ${ul('rich')?richHTML():''}
  <div class="seth" style="margin-top:22px"><h3>Every business</h3><span>${bad?`${bad} of ${units().length} could do better`:'All running well'}</span></div>
  <div class="mectl"><div class="seg">${[['profit','Profit'],['margin','Margin'],['name','Name']].map(([v,l])=>`<button data-msort="${v}" aria-pressed="${sort===v}">${l}</button>`).join('')}</div><div class="seg">${[['all','All'],['bad','Needs attention']].map(([v,l])=>`<button data-mfilter="${v}" aria-pressed="${(S.mfilter||'all')===v}">${l}</button>`).join('')}</div></div>
@@ -1942,6 +1945,7 @@ $('#me').addEventListener('click',e=>{
  const f=e.target.closest('[data-mfilter]');if(f){S.mfilter=f.dataset.mfilter;renderMe();return}
  if(e.target.closest('[data-mereport]')){openReport();return}
  if(e.target.closest('[data-meslots]')){openSlots();return}
+ if(e.target.closest('[data-achall]')){openAch();return}
  if(e.target.closest('[data-melook]')){S.resume2=S.speed||1;createDialog(true)}
 });
 
@@ -2380,6 +2384,98 @@ function applyUnlocks(){
  $('#views').hidden=!ul('profile');$('#bankPan').hidden=!ul('bank');$('#hoods').hidden=!ul('hoods');$('#legacy').hidden=!ul('cities');$('#tabs').hidden=!ul('cities')&&openCities().length<2;
  const nx=nextUnlock(),el=$('#nextUnl');if(el){el.hidden=!nx;if(nx)el.innerHTML=`<span>🔒 Next unlock</span><b>${nx[2]}</b><small>at ${fmt(nx[1])} net worth · ${Math.min(100,Math.floor(Math.max(0,netWorth())/nx[1]*100))}% there</small>`}
 }
+/* ---------- achievements: trophies for feats ---------- */
+const TIER={b:['Bronze','#c98a4a'],s:['Silver','#aab3bf'],g:['Gold','#e8b923'],p:['Platinum','#7fd6e8']};
+const hasItem=(cat,key)=>items().some(i=>i.cat===cat&&(!key||i.key===key));
+const nItems=c=>items().filter(i=>c.includes(i.cat)).length;
+const hoodsRevived=()=>Object.values(S.cities).reduce((a,c)=>a+(c.hood||[]).filter(Boolean).length,0);
+const hoodsThriving=()=>Object.values(S.cities).reduce((a,c)=>a+(c.hood||[]).filter(x=>x>=2).length,0);
+const NW=()=>Math.max(netWorth(),stat().peak||0);
+// [id, name, how to earn it, tier, category, progress () => [now, goal]]
+const ACH=[
+ ['nw1k','Pocket change','Reach $1,000 net worth','b','Money',()=>[NW(),1e3]],
+ ['nw100k','Six figures','Reach $100,000 net worth','b','Money',()=>[NW(),1e5]],
+ ['nw1m','Millionaire','Reach $1 million net worth','s','Money',()=>[NW(),1e6]],
+ ['nw1b','Billionaire','Reach $1 billion net worth','g','Money',()=>[NW(),1e9]],
+ ['nw100b','Centibillionaire','Reach $100 billion net worth','g','Money',()=>[NW(),1e11]],
+ ['nw1t','Trillionaire','Reach $1 trillion net worth','p','Money',()=>[NW(),1e12]],
+ ['day1k','Steady earner','Make $1,000 profit in a day','b','Money',()=>[stat().best||0,1e3]],
+ ['day1m','Money machine','Make $1 million profit in a day','s','Money',()=>[stat().best||0,1e6]],
+ ['day1b','Printing money','Make $1 billion profit in a day','p','Money',()=>[stat().best||0,1e9]],
+ ['debt','Debt free','Pay off a bank loan','b','Money',()=>[stat().repaid?1:0,1]],
+ ['biz3','Side hustles','Run 3 businesses at once','b','Business',()=>[units().length,3]],
+ ['biz10','Business owner','Run 10 businesses at once','s','Business',()=>[units().length,10]],
+ ['biz30','Tycoon','Run 30 businesses at once','g','Business',()=>[units().length,30]],
+ ['star','First star','Earn a star on any business','b','Business',()=>[Math.max(0,...units().map(u=>stars(u.st.lvl))),1]],
+ ['grown','All grown up','Grow a business to its final stage','s','Business',()=>[Math.max(0,...units().map(u=>stage(u.st))),3]],
+ ['lvl100','Level 100','Upgrade a business to level 100','g','Business',()=>[Math.max(0,...units().map(u=>u.st.lvl)),100]],
+ ['kinds','Jack of all trades','Run 20 different kinds of business','g','Business',()=>[new Set(units().map(u=>u.b.id)).size,20]],
+ ['full','No vacancy','Fill all 10 lots in a city','s','Business',()=>[Math.max(...Object.values(S.cities).map(c=>c.lots.filter(Boolean).length)),LOTS]],
+ ['mgr10','Delegator','Have 10 managers at once','s','Business',()=>[units().filter(u=>u.st.mgr).length,10]],
+ ['crew','Big employer','Employ 10,000 workers','g','Business',()=>[units().reduce((a,u)=>a+u.st.staff*CREW[u.b.tier],0),1e4]],
+ ['merge1','Power couple','Complete your first merger','s','Business',()=>[stat().mergers||0,1]],
+ ['space','To the stars','Form a Space Agency','g','Business',()=>[has('spaceag')?1:0,1]],
+ ['merge5','Conglomerate king','Complete 5 mergers','p','Business',()=>[stat().mergers||0,5]],
+ ['revive','Good neighbor','Revive a neighborhood','b','Cities',()=>[hoodsRevived(),1]],
+ ['thrive','Main street hero','Make a neighborhood thrive','s','Cities',()=>[hoodsThriving(),1]],
+ ['city2','Road trip','Open your second city','b','Cities',()=>[openCities().length,2]],
+ ['city5','Jet setter','Open 5 cities','s','Cities',()=>[openCities().length,5]],
+ ['city8','World domination','Open all 8 cities','g','Cities',()=>[openCities().length,8]],
+ ['home','Home sweet home','Buy your first home','b','Lifestyle',()=>[props().length,1]],
+ ['mansion','Living large','Own a mansion','s','Lifestyle',()=>[props().some(p=>p.key==='mansion'||p.key==='ruin')?1:0,1]],
+ ['landlord','Landlord','Own 5 properties','s','Lifestyle',()=>[props().length,5]],
+ ['island','Castaway','Buy a private island','g','Lifestyle',()=>[islands().length,1]],
+ ['town','Island mayor','Have 1,000 people living on your islands','g','Lifestyle',()=>[islands().reduce((a,i)=>a+(i.pop||0),0),1000]],
+ ['car','Wheels','Buy your first car','b','Lifestyle',()=>[nItems(['car','movie']),1]],
+ ['cars10','Car collector','Own 10 cars','s','Lifestyle',()=>[nItems(['car','movie']),10]],
+ ['movie','Star car','Own a car from the movies','s','Lifestyle',()=>[nItems(['movie']),1]],
+ ['drift','Drift king','Own the VeilStyle RX-Seven','g','Lifestyle',()=>[hasItem('movie','veil')?1:0,1]],
+ ['jet','Wheels up','Own a private jet','g','Lifestyle',()=>[items().some(i=>i.cat==='air'&&['lightjet','midjet','longjet','airliner'].includes(i.key))?1:0,1]],
+ ['yacht','On the water','Own a boat','b','Lifestyle',()=>[nItems(['boat']),1]],
+ ['set','Completionist','Complete a collection set','s','Lifestyle',()=>[Object.keys(S.sets||{}).length,1]],
+ ['staff','Full house','Hire 5 household staff','s','Lifestyle',()=>[props().reduce((a,p)=>a+hstaff(p).length,0),5]],
+ ['stock','Shareholder','Buy your first stock','b','Investing',()=>[Object.keys(port()).length?1:(ist().trades||0)?1:0,1]],
+ ['stock10','Diversified','Own shares in 10 companies','s','Investing',()=>[Object.keys(port()).length,10]],
+ ['div','Dividend king','Earn $1 million in dividends','g','Investing',()=>[ist().div||0,1e6]],
+ ['crypto','HODL','Buy any crypto','b','Investing',()=>[Object.keys(cown()).length||myc().length?1:0,1]],
+ ['coin','Coin creator','Launch your own coin','s','Investing',()=>[ist().coins||0,1]],
+ ['vault','Dragon’s hoard','Build a vault','s','Investing',()=>[props().some(p=>p.vault!=null)?1:0,1]],
+ ['gold','Gold rush','Own 10,000 oz of gold','g','Investing',()=>[S.mtl?mtl().gold.own:0,1e4]],
+ ['rich200','On the list','Make the Forbz Rich 200','g','Fame',()=>[myRank()?1:0,1]],
+ ['rich10','Top ten','Reach the top 10 of the Forbz Rich 200','p','Fame',()=>[myRank()&&myRank()<=10?1:0,1]],
+ ['rich1','Richest alive','Become #1 on the Forbz Rich 200','p','Fame',()=>[myRank()===1?1:0,1]],
+ ['fame','Household name','Reach 100 fame','g','Fame',()=>[S.me.fame,100]],
+ ['smart','Genius','Reach 100 smarts','s','Fame',()=>[S.me.smarts,100]],
+ ['mba','Top of the class','Earn an MBA','s','Fame',()=>[S.me.edu||0,3]],
+ ['married','Partner for life','Get married','b','Fame',()=>[S.me.married?1:0,1]],
+ ['decide','Decision maker','Make 100 decisions','s','Fame',()=>[stat().dec||0,100]]
+];
+const ach=()=>S.ach||(S.ach={});
+function checkAch(silent){
+ const A=ach(),first=!S.achInit;let got=0;
+ for(const[id,name,how,t]of ACH){if(A[id])continue;let ok=false;try{const[c,g]=ACH.find(a=>a[0]===id)[5]();ok=c>=g}catch(_){}
+  if(ok){A[id]=first?-1:S.day;got++;if(!silent&&!first){toast(`🏆 ${name}`,`${TIER[t][0]} trophy: ${how}.`,'good');S.achNew=(S.achNew||0)+1}}}
+ S.achInit=1;return got;
+}
+const trophy=(t,on,s=40)=>`<svg viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><g opacity="${on?1:.35}"><path d="M12 6h16v8a8 8 0 0 1-16 0z" fill="${on?TIER[t][1]:'var(--line)'}" stroke="${on?'#14161a':'var(--mut)'}" stroke-width="1.5"/><path d="M12 9H7q0 7 6 8M28 9h5q0 7-6 8" fill="none" stroke="${on?TIER[t][1]:'var(--mut)'}" stroke-width="2"/><rect x="18" y="21" width="4" height="6" fill="${on?TIER[t][1]:'var(--mut)'}"/><rect x="12" y="27" width="16" height="5" rx="1.5" fill="${on?'#2f3b52':'var(--mut)'}"/>${on?'<path d="M15 9l1.5 4" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>':''}</g></svg>`;
+function achSummary(){
+ const A=ach(),n=ACH.filter(a=>A[a[0]]).length,recent=ACH.filter(a=>A[a[0]]).sort((x,y)=>(A[y[0]]||0)-(A[x[0]]||0)).slice(0,4),cnt=t=>ACH.filter(a=>a[3]===t&&A[a[0]]).length;
+ return`<div class="seth" style="margin-top:22px"><h3>Achievements</h3><span>${n} of ${ACH.length} earned</span></div>
+ <button class="achsum" data-achall><div class="achbar"><i style="width:${n/ACH.length*100}%"></i></div><div class="achtiers">${Object.keys(TIER).map(t=>`<span>${trophy(t,1,22)}<b>${cnt(t)}</b></span>`).join('')}</div>
+ <div class="achrecent">${recent.length?recent.map(a=>`<span>${trophy(a[3],1,30)}<small>${a[1]}</small></span>`).join(''):'<small class="hint">Your first trophy is close. Tap to see them all.</small>'}</div><em>See all ${ACH.length} achievements${S.achNew?` · <b class="pos">${S.achNew} new</b>`:''} →</em></button>`;
+}
+function openAch(f){
+ const A=ach();S.achNew=0;f=f||S.achF||'all';S.achF=f;
+ const cats=[...new Set(ACH.map(a=>a[4]))];
+ const row=a=>{const[id,name,how,t]=a,on=!!A[id];let c=0,g=1;try{[c,g]=a[5]()}catch(_){}const pc=Math.min(1,Math.max(0,c/g));
+  return`<div class="arow${on?' on':''}">${trophy(t,on,44)}<div><b>${name} <span class="atier" style="color:${TIER[t][1]}">${TIER[t][0]}</span></b><small>${how}</small>${on?`<small class="pos">Earned${A[id]>0?` on day ${A[id]}`:''}</small>`:g>1?`<div class="meter"><i style="width:${pc*100}%"></i></div><small>${/\$/.test(how)?fmt(c)+' of '+fmt(g):num(Math.floor(c))+' of '+num(g)}</small>`:''}</div></div>`};
+ const list=ACH.filter(a=>f==='all'||(f==='on'?A[a[0]]:!A[a[0]]));
+ box.innerHTML=`<h2>Achievements</h2><p>${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} trophies earned.</p><div class="seg subnav">${[['all','All'],['on','Earned'],['off','Still to get']].map(([k,l])=>`<button data-achf="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+ ${cats.map(c=>{const L=list.filter(a=>a[4]===c);return L.length?`<h3 class="tierh">${c} <span class="hint">· ${ACH.filter(a=>a[4]===c&&A[a[0]]).length} of ${ACH.filter(a=>a[4]===c).length}</span></h3><div class="alist">${L.map(row).join('')}</div>`:''}).join('')||'<p class="hint">Nothing here yet.</p>'}
+ <div class="acts" style="margin-top:14px"><button class="btn" data-x>Close</button></div>`;
+ dlg.hidden=false;
+}
+document.getElementById('box').addEventListener('click',e=>{const t=e.target.closest('[data-achf]');if(t){const y=box.scrollTop;openAch(t.dataset.achf);box.scrollTop=y}});
 /* ---------- loop and saving ---------- */
 /* ---------- characters: up to 3 separate saves ---------- */
 const SLOTS=3,slotKey=i=>i===0?'msm-save-v3':'msm-save-v3-s'+(i+1),metaKey=i=>'msm-meta-'+(i+1);
@@ -2436,7 +2532,7 @@ function start(data){
  if(!S.me){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
  const away=(Date.now()-(S.seen||Date.now()))/1000,days=Math.min(Math.floor(away/(DAYSEC*2)),120);
  if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash. No ad required.`;$('#away').hidden=false}
- checkUnlocks(true);
+ checkUnlocks(true);if(!S.achInit)checkAch(true);
  renderAll();ro.observe($('#chart'));drawChart();
  setInterval(tick,100);hook();
 }
