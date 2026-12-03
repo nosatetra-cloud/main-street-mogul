@@ -32,10 +32,11 @@ h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.hbtns{display:flex;gap:8px}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 32px;padding-top:18px;padding-bottom:16px}
 .top h1{font-size:clamp(28px,3.4vw,40px)}
 .sub{margin:4px 0 0;color:var(--mut);font-size:15px}
-.stats{display:flex;flex-wrap:wrap;gap:8px 28px;flex:1}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;flex:1;min-width:min(100%,430px)}
 .stat span{display:block;color:var(--mut);font-size:13px}
 .stat b{font-size:clamp(20px,2.2vw,28px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pos{color:var(--green)}.neg{color:var(--red)}
@@ -256,11 +257,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .city{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:8px}
 .city[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .city b{display:block;font-size:17px}.city small{color:var(--mut);font-size:14px}
-#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:8;width:min(360px,calc(100vw - 32px))}
-.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgb(0 0 0/.25);transition:opacity .5s,translate .5s}
+#toasts{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;width:min(420px,calc(100vw - 24px));pointer-events:none}
+.toast{pointer-events:auto;touch-action:none;cursor:grab;user-select:none}
+.toast{background:var(--ink);color:var(--bg);border-radius:999px;padding:7px 16px;box-shadow:0 4px 14px rgb(0 0 0/.25);transition:opacity .35s,translate .35s;max-width:100%;display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden;opacity:.96;animation:tin .25s}
 .toast.good{background:var(--green);color:#fff}.toast.bad{background:var(--red);color:#fff}
-.toast b{display:block;font-size:16px}.toast span{font-size:14px}
-.toast.out{opacity:0;translate:0 10px}
+.toast b{font-size:14px;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.toast span{font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.toast.out{opacity:0;translate:0 -8px}@keyframes tin{from{opacity:0;translate:0 -8px}}
+@media(max-width:600px){.toast span{display:none}}
+.bell{position:relative;color:var(--ink)}.bell i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:800 11px/18px Figtree,system-ui,sans-serif;font-style:normal}.bell i[hidden]{display:none}
+.nlist{display:flex;flex-direction:column;gap:2px;max-height:60vh;overflow:auto}.nrow{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 4px;border-bottom:1px solid var(--line)}.nrow>i{width:8px;height:8px;border-radius:50%;background:var(--mut);margin-top:7px}.nrow.good>i{background:var(--green)}.nrow.bad>i{background:var(--red)}.nrow small{display:block;color:var(--mut);font-size:13px}.nrow>span{font-size:12px;color:var(--mut);white-space:nowrap}
 footer{color:var(--mut);font-size:14px;padding-bottom:28px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;max-width:1400px;margin:0 auto}
 footer button{background:none;border:0;text-decoration:underline;color:var(--mut);min-height:44px}
 .maker{display:flex;gap:16px;align-items:center;margin:6px 0 4px}
@@ -289,7 +294,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
     <div class="stat"><span>Net worth</span><b id="nw">$0</b></div>
   </div>
   <div class="saving" id="saving"><div class="kv"><span>Saving for the <b id="savName"></b></span><span id="savTxt"></span></div><div class="meter"><i id="savBar"></i></div></div>
-  <button class="snd" id="snd" aria-label="Sound for decisions" aria-pressed="true"></button>
+  <div class="hbtns"><button class="snd bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i hidden>0</i></button><button class="snd" id="snd" aria-label="Sound for decisions" aria-pressed="true"></button></div>
   <div class="speed" role="group" aria-label="Game speed">
     <button data-sp="0" aria-pressed="false">Pause</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="4" aria-pressed="false">4×</button>
   </div>
@@ -661,12 +666,33 @@ const GOALS=[
 
 /* ---------- feedback ---------- */
 let grown='';
+// small pop-ups that never block taps; everything also goes into the notifications inbox
+const notes=()=>S.notes||(S.notes=[]);
 function toast(t,x,kind){
- const d=document.createElement('div');d.className='toast '+(kind||'');
+ if(S){notes().unshift({t,x,k:kind||'',d:S.day});notes().length=Math.min(notes().length,50);S.unread=Math.min(99,(S.unread||0)+1);bellSync()}
+ const box=$('#toasts');for(const o of box.children)if(o.dataset.t===t){o.remove()}
+ const d=document.createElement('div');d.className='toast '+(kind||'');d.dataset.t=t;
  const h=document.createElement('b');h.textContent=t;const p=document.createElement('span');p.textContent=x;d.append(h,p);
- $('#toasts').prepend(d);setTimeout(()=>d.classList.add('out'),5200);setTimeout(()=>d.remove(),5800);
- while($('#toasts').children.length>3)$('#toasts').lastChild.remove();
+ box.prepend(d);const hide=()=>{if(d.dataset.hold){setTimeout(hide,600);return}d.classList.add('out');setTimeout(()=>d.remove(),400)};setTimeout(hide,2800);
+ while(box.children.length>2)box.lastChild.remove();
 }
+function bellSync(){const b=document.getElementById('bell');if(!b)return;const n=S.unread||0,c=b.querySelector('i');c.textContent=n>9?'9+':n;c.hidden=!n;b.setAttribute('aria-label',n?`Notifications, ${n} new`:'Notifications')}
+function openNotes(){
+ const L=notes();S.unread=0;bellSync();
+ box.innerHTML=`<h2>Notifications</h2>${L.length?`<div class="nlist">${L.map(n=>`<div class="nrow ${n.k}"><i></i><div><b>${esc(n.t)}</b><small>${esc(n.x)}</small></div><span>Day ${n.d}</span></div>`).join('')}</div>`:'<p class="hint">Nothing yet. Pop-ups land here so you can read them later.</p>'}
+ <div class="acts" style="margin-top:14px">${L.length?'<button class="btn ghost" data-nclear>Clear all</button>':''}<button class="btn" data-x>Close</button></div>`;
+ dlg.hidden=false;box.scrollTop=0;
+}
+document.getElementById('box').addEventListener('click',e=>{if(e.target.closest('[data-nclear]')){S.notes=[];openNotes()}});
+document.getElementById('bell').addEventListener('click',openNotes);
+// swipe a pop-up sideways or up (or tap it) to dismiss it
+{let sx=0,sy=0,el=null,mv=false;const tb=document.getElementById('toasts');
+ const gone=(d,dx,dy)=>{d.style.transition='opacity .2s,transform .2s';d.style.transform=`translate(${dx}px,${dy}px)`;d.style.opacity='0';setTimeout(()=>d.remove(),200)};
+ tb.addEventListener('pointerdown',e=>{el=e.target.closest('.toast');if(!el)return;sx=e.clientX;sy=e.clientY;mv=false;el.dataset.hold=1;el.style.transition='none';el.setPointerCapture?.(e.pointerId)});
+ tb.addEventListener('pointermove',e=>{if(!el)return;const dx=e.clientX-sx,dy=Math.min(0,e.clientY-sy);if(Math.abs(dx)>4||dy<-4)mv=true;el.style.transform=`translate(${dx}px,${dy}px)`;el.style.opacity=String(Math.max(.2,1-Math.max(Math.abs(dx),-dy)/160))});
+ const up=e=>{if(!el)return;const d=el,dx=e.clientX-sx,dy=e.clientY-sy;el=null;delete d.dataset.hold;
+  if(!mv||Math.abs(dx)>50||dy<-25)gone(d,Math.abs(dx)>50?Math.sign(dx)*300:0,Math.abs(dx)>50?0:-60);else{d.style.transition='transform .2s,opacity .2s';d.style.transform='';d.style.opacity=''}};
+ tb.addEventListener('pointerup',up);tb.addEventListener('pointercancel',up);}
 const SX=i=>8+i*119,SW=104;
 const bh=st=>Math.min(160,70+(st.lvl-1)*3.5);
 function pops(){
@@ -1609,6 +1635,7 @@ function card(st){
  <div class="acts"><button class="btn ghost" data-a="mgr">${st.mgr?'Fire '+mgrName(st).split(' ')[0]+' (manager)':'Hire manager · '+fmt(mgrCost(b,st))+'/day'}</button><button class="btn ghost sell" data-a="sell">${sellLot===st.lot?'Sure? Sell for '+fmt(st.inv*.5):'Sell'}</button></div>
  </article>`;
 }
+const an=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
 const upSum=(b,st,n)=>upCost(b,st)*(1.22**n-1)/.22;
 const upMaxN=(b,st)=>Math.max(0,Math.min(500,Math.floor(Math.log(1+S.cash*.22/upCost(b,st))/Math.log(1.22))));
 function doUp(b,st,n){
@@ -1617,7 +1644,7 @@ function doUp(b,st,n){
  S.cash-=cost;st.lvl+=n;st.inv+=cost;grown=ukey(st);stat().ups+=n;
  const r1=stars(st.lvl);if(r1>r0)S.me.fame=clamp(S.me.fame+2*(r1-r0));
  if(st.mgr)st.price=bestPrice(b,st);const after=calc(b,st).profit;
- if(stage(st)>s0){toast(`Your ${lc(b.stages[s0])} is now a ${lc(b.stages[stage(st)])}!`,`The building got a makeover. Profit went from ${fmt(before)} to ${fmt(after)} a day.`,'good');log(`Grew the ${lc(b.stages[s0])} into a ${lc(b.stages[stage(st)])}.`)}
+ if(stage(st)>s0){toast(`Your ${lc(b.stages[s0])} is now ${an(lc(b.stages[stage(st)]))}!`,`The building got a makeover. Profit went from ${fmt(before)} to ${fmt(after)} a day.`,'good');log(`Grew the ${lc(b.stages[s0])} into a ${lc(b.stages[stage(st)])}.`)}
  else if(r1>r0){toast(`★ ${b.stages[stage(st)]} earned ${r1-r0>1?r1-r0+' stars':'a star'}`,`Prices ×${STARX}${r1-r0>1?' each time':''}. Profit went from ${fmt(before)} to ${fmt(after)} a day.`,'good');log(`${b.stages[stage(st)]} reached level ${st.lvl}.`)}
  else if(n>1)toast(`+${n} levels`,`${esc(bizName(b,st))} is now level ${st.lvl}. Profit ${fmt(before)} → ${fmt(after)} a day.`,'good');
 }
@@ -1689,7 +1716,7 @@ function expand(cid){
 function viewCity(cid){if(!S.cities[cid])return;S.view=cid;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 function renderLog(){$('#log').innerHTML=S.log.map(l=>`<li><span>Age ${l.d}</span>${esc(l.t)}</li>`).join('')||'<li>Nothing yet.</li>'}
 let sig='';
-function renderAll(){pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
+function renderAll(){bellSync();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
 const sigOf=()=>{const m=S.me;return[S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
