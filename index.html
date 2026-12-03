@@ -516,6 +516,8 @@ function fresh(k={}){
  return s;
 }
 function modsFor(st){const k=ukey(st);let d=1,u=1,c=1,p=1;for(const m of S.mods)if(m.b==='*'||m.b===k){d*=m.d??1;u*=m.u??1;c*=m.c??1;p*=m.p??1}return{d,u,c,p}}
+/* Economy pace: business profits are scaled by this (0.7 = 30% slower than the original tuning). Losses are not scaled. */
+const PACE=.7;
 function calc(b,st,price=st.price){
  const M=modsFor(st),lv=1.1**(st.lvl-1),unit=b.unit*STARX**stars(st.lvl),k=K(st);
  const dem=k*b.demand*lv*hoodM(st)*(1+.3*st.mkt)*cityM(b.id,st.c)*fameM()*st.q*M.d*price**-1.6;
@@ -523,7 +525,9 @@ function calc(b,st,price=st.price){
  const sales=Math.min(dem,cap);
  const rev=sales*unit*price*M.u,goods=sales*unit*.35*M.c;
  const fixed=k*(st.staff*b.wage*st.w+b.rent*(cityOf(st.c).rent??1)+st.mkt*.08*b.unit*b.demand*lv)+(st.mgr?mgrCost(b,st):0);
- return{dem,cap,sales,rev,profit:(rev-goods)*M.p*smartsM()*moodM()*(S.me.health<25?.85:1)-fixed,util:sales/cap,lost:Math.max(0,dem-cap)};
+ const pr=(rev-goods)*M.p*smartsM()*moodM()*(S.me.health<25?.85:1)-fixed;
+ const cut=pr>0?pr*(1-PACE):0;
+ return{dem,cap,sales,rev:rev-cut,profit:pr-cut,util:sales/cap,lost:Math.max(0,dem-cap)};
 }
 function bestPrice(b,st){let bp=1,bv=-Infinity;for(let p=.5;p<=3.001;p+=.05){const v=calc(b,st,p).profit;if(v>bv){bv=v;bp=p}}return Math.round(bp*100)/100}
 function mgrStaff(b,st){
