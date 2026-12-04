@@ -291,6 +291,8 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 @media(max-width:600px){.top>div:first-child{flex-basis:100%}.stat b{font-size:20px}.speed{flex:1}.speed button{flex:1}.stats{gap:6px 20px;flex-basis:100%}#biz{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.grow{animation:none}.pop{display:none}}
 .savewarn{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,440px);background:#3a1418;color:#ffd9dc;border:1px solid #c0444f;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0008}.savewarn button{margin-left:8px;background:#c0444f;color:#fff;border:0;border-radius:8px;padding:4px 12px;font:inherit;font-weight:700}
+.optbox{grid-column:1/-1;margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a2e36)}.optbox h4{margin:0 0 6px}.optbox .seg{margin:0 6px 6px 0;display:inline-flex;flex-wrap:wrap}
+.oplist{margin:10px 0}.orow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#2a2e36)}.orow small{display:block;color:var(--mut)}.orow .ov{text-align:right}
 .vsec{grid-column:1/-1;margin-top:8px}.vsec small{grid-column:auto}.vsec>b{display:block;font-size:13px;margin-bottom:2px}
 .wkc,.rvc,.ipoc{grid-column:1/-1;padding:12px 16px}.wkh small,.rvt small,.ipoh small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .wkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.wkr:first-of-type{margin-top:8px}.wkr span{font-size:14px}.wkr .meter{margin-top:6px}.wkr.done span{color:var(--mut)}.wkr em{font-style:normal;color:var(--green);font-weight:700;font-size:13px}
@@ -517,7 +519,7 @@ const has=id=>units().some(u=>u.b.id===id);
 const hasTier=t=>units().some(u=>u.b.tier>=t);
 const openCities=()=>CITIES.filter(c=>S.cities[c.id]).map(c=>cityOf(c.id));
 const where=(b,st)=>(st.nm||lc(nmS(b,st)))+(openCities().length>1?' in '+cityOf(st.c).name:'');
-const assets=()=>units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF()+props().reduce((a,p)=>a+p.val,0)+items().reduce((a,i)=>a+i.val,0)+garages().reduce((a,g)=>a+g.paid*.8,0)+isleValue()+portValue()+metalValue()+cxValue()+myCoinValue()+(S.me.homeVal||0);
+const assets=()=>units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF()+props().reduce((a,p)=>a+p.val,0)+items().reduce((a,i)=>a+i.val,0)+garages().reduce((a,g)=>a+g.paid*.8,0)+isleValue()+portValue()+optValue()+metalValue()+cxValue()+myCoinValue()+(S.me.homeVal||0);
 const netWorth=()=>S.cash+assets()-S.loan;
 const loanLimit=()=>Math.max(5000,assets()*.6);
 const smartsM=()=>1+(S.me.smarts-50)/250;
@@ -677,7 +679,7 @@ function stepDay(offline){
   if(st.mgr){if(S.day%7===0)mgrStaff(b,st);st.price=bestPrice(b,st)}
   st.last=calc(b,st).profit;tot+=st.last}
  const bz=tot;if(S.ipo){const sh=Math.max(0,bz)*(1-S.ipo.own);tot-=sh;S.ipo.paid=(S.ipo.paid||0)+sh}
- stepIslands(offline);stepMarket(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
+ stepIslands(offline);stepMarket(offline);stepOpts(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
  S.cash+=tot;S.lastDay=tot;S.yr+=tot;S.day++;
  perkRefresh();calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
  if(S.cash<0){S.loan-=S.cash;S.cash=0;if(!offline&&!(S.day-(S.lastShort||-99)<15)){S.lastShort=S.day;log('Losing money. The bank is covering shortfalls with a loan.');toast('You are losing money','Check crews and prices: a business in red costs more than it earns.','bad')}}
@@ -2174,7 +2176,7 @@ function incomeRows(){
 function worthParts(){
  const byCat=c=>items().filter(i=>i.cat===c).reduce((a,i)=>a+i.val,0);
  return[['Cash',S.cash,'#00a05a'],[S.ipo?'Your stake in your businesses':'Businesses (sale value)',units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF(),'#0a5cff'],['Homes and properties',props().reduce((a,p)=>a+p.val,0)+(S.me.homeVal||0),'#ff7a1a'],
-  ['Islands',isleValue(),'#00a3a3'],["Cars",byCat("car")+byCat("movie"),'#e6261f'],['Aircraft',byCat('air'),'#7b4dff'],['Boats',byCat('boat'),'#3a86ff'],['Collections',byCat('col'),'#ffb400'],["Stocks",portValue(),"#9b8cff"],["Crypto",cxValue()+myCoinValue(),"#f7931a"],["Gold, silver and diamonds",metalValue(),"#d4a017"],['Garages',garages().reduce((a,g)=>a+g.paid*.8,0),'#8a5a3b']];
+  ['Islands',isleValue(),'#00a3a3'],["Cars",byCat("car")+byCat("movie"),'#e6261f'],['Aircraft',byCat('air'),'#7b4dff'],['Boats',byCat('boat'),'#3a86ff'],['Collections',byCat('col'),'#ffb400'],["Stocks",portValue()+optValue(),"#9b8cff"],["Crypto",cxValue()+myCoinValue(),"#f7931a"],["Gold, silver and diamonds",metalValue(),"#d4a017"],['Garages',garages().reduce((a,g)=>a+g.paid*.8,0),'#8a5a3b']];
 }
 const sgn=v=>(v<0?'−':'+')+fmt(Math.abs(v));
 function renderMe(){
@@ -2288,8 +2290,50 @@ function maxBuy(tk){const s=SBY[tk],q=mkt().q[tk],h=port()[tk],room=Math.floor(s
 const buyCostS=(tk,n)=>{const s=SBY[tk];return n*mkt().q[tk].p*BUYF*(1+.4*impact(s,n))};
 const sellGetS=(tk,n)=>{const s=SBY[tk];return n*mkt().q[tk].p*SELLF*Math.max(.2,1-.4*impact(s,n))};
 function buyStock(tk,n){const s=SBY[tk],q=mkt().q[tk];n=Math.min(n,maxBuy(tk));if(n<1)return;const c=buyCostS(tk,n);S.cash-=c;const P=port(),h=P[tk]||(P[tk]={n:0,c:0});h.n+=n;h.c+=c;q.p*=1+.4*impact(s,n);ist().trades++;log(`Bought ${num(n)} shares of ${s.name} for ${fmt(c)}.`)}
-function sellStock(tk,n){const s=SBY[tk],q=mkt().q[tk],P=port(),h=P[tk];if(!h)return;n=Math.min(n,h.n);if(n<1)return;const g=sellGetS(tk,n),basis=h.c*n/h.n;S.cash+=g;ist().real+=g-basis;h.c-=basis;h.n-=n;if(h.n<1)delete P[tk];q.p=Math.max(.01,q.p*(1-.4*impact(s,n)));ist().trades++;log(`Sold ${num(n)} shares of ${s.name} for ${fmt(g)} (${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))}).`);if(!offlineToast)toast(g>=basis?'Shares sold at a profit':'Shares sold at a loss',`${s.name}: ${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))} compared with what you paid.`,g>=basis?'good':'bad')}
+function sellStock(tk,n){const s=SBY[tk],q=mkt().q[tk],P=port(),h=P[tk];if(!h)return;n=Math.min(n,freeShares(tk));if(n<1)return;const g=sellGetS(tk,n),basis=h.c*n/h.n;S.cash+=g;ist().real+=g-basis;h.c-=basis;h.n-=n;if(h.n<1)delete P[tk];q.p=Math.max(.01,q.p*(1-.4*impact(s,n)));ist().trades++;log(`Sold ${num(n)} shares of ${s.name} for ${fmt(g)} (${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))}).`);if(!offlineToast)toast(g>=basis?'Shares sold at a profit':'Shares sold at a loss',`${s.name}: ${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))} compared with what you paid.`,g>=basis?'good':'bad')}
 let offlineToast=false;
+
+/* ---------- stock options: calls, puts and covered calls ---------- */
+// Priced with Black-Scholes on each stock's own daily swings. Buy at +5%, sell back at −5%.
+const opts=()=>S.opts||(S.opts=[]);
+const OEXP=[7,30,90],OSTR=[[-1,'10% below'],[0,'At today’s price'],[1,'10% above']];
+const ncdf=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+const sdv=tk=>SBY[tk].vol*.9+.004;
+function optPx(type,tk,K,days){const P=mkt().q[tk].p;if(days<=0)return Math.max(0,type==='put'?K-P:P-K);const v=sdv(tk)*Math.sqrt(days),d1=(Math.log(P/K)+v*v/2)/v,d2=d1-v,c=P*ncdf(d1)-K*ncdf(d2);return Math.max(.0001*P,type==='put'?c-P+K:c)}
+const oStrike=(tk,k)=>{const P=mkt().q[tk].p;return+(P*(1+.1*k)).toPrecision(3)};
+const oDays=o=>Math.max(0,o.exp-S.day);
+const oVal=o=>optPx(o.type==='cc'?'call':o.type,o.tk,o.K,oDays(o))*o.n;
+// long contracts add value, a covered call you sold is a debt you owe until it expires
+const optValue=()=>opts().reduce((a,o)=>a+(o.type==='cc'?-oVal(o):oVal(o)),0);
+const covered=tk=>opts().filter(o=>o.type==='cc'&&o.tk===tk).reduce((a,o)=>a+o.n,0);
+const freeShares=tk=>Math.max(0,(port()[tk]?.n||0)-covered(tk));
+const oMaxBuy=(tk,type,K,days)=>{const pr=optPx(type,tk,K,days)*1.05;return Math.max(0,Math.min(Math.floor(S.cash/pr),Math.floor(SBY[tk].sh*MAXOWN)))};
+function buyOpt(tk,type,k,days,n){const K=oStrike(tk,k);n=Math.min(n,oMaxBuy(tk,type,K,days));if(n<1)return;const c=optPx(type,tk,K,days)*1.05*n;S.cash-=c;opts().push({id:nextUid(),tk,type,K,exp:S.day+days,n,c,d:S.day});ist().trades++;log(`Bought ${num(n)} ${tk} $${fmtP(K)} ${type}s for ${fmt(c)}.`);toast(`${type==='call'?'Call':'Put'} bought`,`${num(n)} shares of ${tk} at $${fmtP(K)}, ${days} days. Most you can lose: ${fmt(c)}.`,'good')}
+function sellCC(tk,k,days,n){const K=oStrike(tk,k);n=Math.min(n,freeShares(tk));if(n<1)return;const g=optPx('call',tk,K,days)*.95*n;S.cash+=g;opts().push({id:nextUid(),tk,type:'cc',K,exp:S.day+days,n,c:g,d:S.day});ist().trades++;log(`Sold covered calls on ${num(n)} ${tk} shares at $${fmtP(K)} for ${fmt(g)}.`);toast('Covered call sold',`You got ${fmt(g)} now. If ${tk} is above $${fmtP(K)} in ${days} days, those shares sell at $${fmtP(K)}.`,'good')}
+function closeOpt(id){const o=opts().find(x=>x.id===id);if(!o)return;const v=oVal(o);
+ if(o.type==='cc'){const c=v*1.05;if(S.cash<c)return;S.cash-=c;ist().real+=o.c-c;log(`Bought back the ${tk2(o)} covered call for ${fmt(c)}.`)}
+ else{const g=v*.95;S.cash+=g;ist().real+=g-o.c;toast(g>=o.c?'Option sold at a profit':'Option sold at a loss',`${tk2(o)}: ${g>=o.c?'+':'−'}${fmt(Math.abs(g-o.c))}.`,g>=o.c?'good':'bad');log(`Sold ${tk2(o)} for ${fmt(g)}.`)}
+ S.opts=opts().filter(x=>x!==o)}
+const tk2=o=>`${o.tk} $${fmtP(o.K)} ${o.type==='cc'?'call':o.type}`;
+const fmtP=v=>v>=100?Math.round(v).toLocaleString():v.toFixed(2);
+// settle anything that expired today, even offline
+function stepOpts(offline){const done=opts().filter(o=>S.day>=o.exp);if(!done.length)return;
+ for(const o of done){const P=mkt().q[o.tk].p;
+  if(o.type==='cc'){const h=port()[o.tk];if(P>o.K&&h){const n=Math.min(o.n,h.n),basis=h.c*n/h.n,g=o.K*n;S.cash+=g;ist().real+=g+o.c-basis;h.c-=basis;h.n-=n;if(h.n<1)delete port()[o.tk];log(`${o.tk} finished above $${fmtP(o.K)}: ${num(n)} shares were sold at the strike.`);if(!offline)toast('Shares called away',`${o.tk} closed at $${fmtP(P)}, above your $${fmtP(o.K)} strike, so ${num(n)} shares sold for ${fmt(g)}. You keep the ${fmt(o.c)} premium.`,'good')}
+   else{ist().real+=o.c;if(!offline)toast('Covered call expired',`${o.tk} stayed below $${fmtP(o.K)}. You keep your shares and the ${fmt(o.c)} premium.`,'good')}}
+  else{const pay=Math.max(0,o.type==='call'?P-o.K:o.K-P)*o.n;S.cash+=pay;ist().real+=pay-o.c;log(`${tk2(o)} expired: ${pay>0?'paid '+fmt(pay):'worthless'}.`);if(!offline)toast(pay>o.c?'Option paid off':pay>0?'Option expired, partly paid':'Option expired worthless',`${tk2(o)}: ${pay>0?'paid '+fmt(pay)+', ':''}${pay-o.c>=0?'+':'−'}${fmt(Math.abs(pay-o.c))} overall.`,pay>o.c?'good':'bad')}}
+ S.opts=opts().filter(o=>S.day<o.exp)}
+function optsPanel(){const L=opts();if(!L.length)return'';
+ return`<div class="pan oplist"><h3>Your options</h3>${L.map(o=>{const v=oVal(o),cc=o.type==='cc',pl=cc?o.c-v:v-o.c,P=mkt().q[o.tk].p,itm=o.type==='put'?P<o.K:P>o.K;
+  return`<div class="orow"><span><b>${o.tk}</b> ${cc?'Covered call':o.type==='call'?'Call':'Put'} · $${fmtP(o.K)} · ${num(o.n)} shares<small>${oDays(o)} day${oDays(o)===1?'':'s'} left · stock $${fmtP(P)} · ${itm?(cc?'<b class="neg">shares would be sold</b>':'<b class="pos">in the money</b>'):(cc?'<b class="pos">you keep the shares</b>':'out of the money')}</small></span><span class="ov"><b>${cc?'Owe ':''}${fmt(v)}</b><small class="${pl>=0?'pos':'neg'}">${pl>=0?'+':'−'}${fmt(Math.abs(pl))}</small></span><button class="btn ghost" data-oclose="${o.id}" ${cc&&S.cash<v*1.05?'disabled':''}>${cc?'Buy back '+fmt(v*1.05):'Sell '+fmt(v*.95)}</button></div>`}).join('')}</div>`}
+function optsDetail(s){const tk=s.tk,P=mkt().q[tk].p,h=port()[tk],ty=S.oty||'call',k=S.ok??0,days=S.oe||30,cc=ty==='cc';
+ if(cc&&!h)S.oty='call';const T=cc&&!h?'call':ty,K=oStrike(tk,k),pr=optPx(T==='cc'?'call':T,tk,K,days),be=T==='put'?K-pr*1.05:K+pr*1.05;
+ const seg=(attr,list,cur)=>`<div class="seg">${list.map(([v,l])=>`<button ${attr}="${v}" aria-pressed="${cur==v}">${l}</button>`).join('')}</div>`;
+ let act;
+ if(T==='cc'){const fs=freeShares(tk),q=qtys(fs,[100,1e3,1e4,1e5,1e6,1e7,1e8]);act=fs<1?'<p class="hint">All your shares already have calls sold on them.</p>':`<div class="trade"><span>Sell on</span>${q.map(n=>`<button class="btn" data-occ="${tk}|${n}">${num(n)} shares <small>+${fmt(pr*.95*n)}</small></button>`).join('')}<button class="btn" data-occ="${tk}|${fs}">All ${num(fs)} <small>+${fmt(pr*.95*fs)}</small></button></div>`}
+ else{const mx=oMaxBuy(tk,T,K,days),q=qtys(mx,[100,1e3,1e4,1e5,1e6,1e7,1e8,1e9]);act=`<div class="trade"><span>Buy</span>${q.map(n=>`<button class="btn" data-obuy="${tk}|${n}">${num(n)} <small>${fmt(pr*1.05*n)}</small></button>`).join('')}<button class="btn" data-obuy="${tk}|${mx}" ${mx<1?'disabled':''}>Max ${mx>=1?num(mx):''} <small>${mx>=1?fmt(pr*1.05*mx):'can’t afford'}</small></button></div>`}
+ const tip=T==='call'?`Pays off if ${tk} is above <b>$${fmtP(be)}</b> in ${days} days. The most you can lose is what you pay.`:T==='put'?`Pays off if ${tk} is below <b>$${fmtP(be)}</b> in ${days} days. The most you can lose is what you pay.`:`You get <b>${fmt(pr*.95)}</b> a share right now. If ${tk} is above <b>$${fmtP(K)}</b> in ${days} days, those shares sell at $${fmtP(K)}. Otherwise you keep them.`;
+ return`<div class="optbox"><h4>Options</h4>${seg('data-oty',[['call','Call (bet up)'],['put','Put (bet down)'],...(h?[['cc','Sell covered call']]:[])],T)}${seg('data-ok',OSTR.map(([v,l])=>[v,`${l} · $${fmtP(oStrike(tk,v))}`]),k)}${seg('data-oe',OEXP.map(d=>[d,`${d} days`]),days)}<p class="hint">Price: <b>${fmt(pr*(T==='cc'?.95:1.05))}</b> a share · ${tip}</p>${act}</div>`}
 
 /* ---------- vaults: gold, silver and diamonds ---------- */
 const METALS={gold:{n:'Gold',u:'oz',p:2400,vol:.012,mu:.05,sup:400000,col:'#ffc21a',steps:[1,10,100,1000,10000]},silver:{n:'Silver',u:'oz',p:30,vol:.02,mu:.04,sup:2e7,col:'#c0c4cc',steps:[10,100,1000,10000,100000,1e6]},dia:{n:'Diamonds',u:'carats',p:6000,vol:.01,mu:.04,sup:60000,col:'#7fd8ff',steps:[1,10,100,1000,10000]}};
@@ -2331,17 +2375,17 @@ function stocksHTML(){
  return`<div class="pstats"><div><span>Your stocks</span><b>${fmt(pv)}</b></div><div><span>Today</span><b class="${today>=0?'pos':'neg'}">${today>=0?'+':'−'}${fmt(Math.abs(today))}</b></div><div><span>Gain on what you paid</span><b class="${pv-basis>=0?'pos':'neg'}">${pv-basis>=0?'+':'−'}${fmt(Math.abs(pv-basis))}</b></div><div><span>Dividends</span><b class="pos">+${fmt(divDay())}/day</b></div><div><span>MSX 50 index</span><b>${Math.round(ix[ix.length-1]).toLocaleString()}</b> ${pctS(ixc)}</div></div>
  <p class="hint">50 companies, from steady giants that pay dividends to penny stocks that can double or halve in a week. Buying a lot at once pushes the price up, and you can own at most a quarter of any company. Prices move every day, even while you are away.</p>
  <div class="mectl"><div class="seg">${[['all','All'],['mine','Mine'],['mega','Giant'],['large','Large'],['mid','Mid'],['small','Small'],['penny','Penny']].map(([v,l])=>`<button data-sfilt="${v}" aria-pressed="${f===v}">${l}</button>`).join('')}</div><div class="seg">${[['size','Biggest'],['move','Movers'],['name','A–Z']].map(([v,l])=>`<button data-ssort="${v}" aria-pressed="${so===v}">${l}</button>`).join('')}</div></div>
- <div class="invcols"><div class="slist">${list.map(row).join('')||'<p class="hint">You don’t own any stocks yet. Tap a company to buy.</p>'}</div>
+ ${optsPanel()}<div class="invcols"><div class="slist">${list.map(row).join('')||'<p class="hint">You don’t own any stocks yet. Tap a company to buy.</p>'}</div>
  <aside class="pan news"><h3>Market news</h3>${M.news.length?M.news.slice(0,8).map(n=>`<p class="${n.g?'pos':'neg'}"><span>Day ${n.d}</span>${esc(n.t)}</p>`).join(''):'<p class="hint">Quiet so far. News moves prices.</p>'}</aside></div>`;
 }
 function stockDetail(s){
  const q=mkt().q[s.tk],h=port()[s.tk],mx=maxBuy(s.tk),val=h?h.n*q.p:0,g=h?val-h.c:0,hi=Math.max(...q.h),lo=Math.min(...q.h);
- const bq=qtys(mx),sq=h?qtys(h.n):[];
+ const bq=qtys(mx),fsh=h?freeShares(s.tk):0,sq=h?qtys(fsh):[];
  return`<div class="sdet"><div class="schart">${spark(q.h,300,90,1)}<div class="kv"><small>60 days: low ${fmt(lo)} · high ${fmt(hi)}</small><small>${pctS(chg(q.p,q.h[0]))} over 60 days</small></div></div>
  <div class="sinfo"><div><span>Sector</span><b>${SECT[s.sec]}</b></div><div><span>Company value</span><b>${fmt(capOf(s))}</b></div><div><span>Dividend</span><b>${s.div?(s.div*100).toFixed(1)+'% a year':'None'}</b></div><div><span>Risk</span><b>${risk(s)}</b></div>
  ${h?`<div><span>You own</span><b>${num(h.n)} shares</b><small>${(h.n/s.sh*100).toFixed(h.n/s.sh<.01?3:1)}% of the company</small></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${s.div?`<div><span>Pays you</span><b class="pos">+${fmt(val*s.div/RY)}/day</b></div>`:''}`:''}</div>
  <div class="trade"><span>Buy</span>${bq.map(n=>`<button class="btn" data-sbuy="${s.tk}|${n}">${num(n)} <small>${fmt(buyCostS(s.tk,n))}</small></button>`).join('')}<button class="btn" data-sbuy="${s.tk}|${mx}" ${mx<1?'disabled':''}>Max ${mx>=1?num(mx):''} <small>${mx>=1?fmt(buyCostS(s.tk,mx)):'can’t afford one'}</small></button></div>
- ${h?`<div class="trade"><span>Sell</span>${sq.map(n=>`<button class="btn ghost" data-ssell="${s.tk}|${n}">${num(n)} <small>${fmt(sellGetS(s.tk,n))}</small></button>`).join('')}<button class="btn ghost" data-ssell="${s.tk}|${h.n}">All ${num(h.n)} <small>${fmt(sellGetS(s.tk,h.n))}</small></button></div>`:''}</div>`;
+ ${h?`<div class="trade"><span>Sell</span>${sq.map(n=>`<button class="btn ghost" data-ssell="${s.tk}|${n}">${num(n)} <small>${fmt(sellGetS(s.tk,n))}</small></button>`).join('')}${fsh?`<button class="btn ghost" data-ssell="${s.tk}|${fsh}">All ${fsh<h.n?'free ':''}${num(fsh)} <small>${fmt(sellGetS(s.tk,fsh))}</small></button>`:''}</div>${fsh<h.n?`<p class="hint">${num(h.n-fsh)} shares are held for covered calls until they expire.</p>`:''}`:''}${optsDetail(s)}</div>`;
 }
 function vaultHTML(){
  const ms=Object.keys(METALS),v=metalValue(),basis=ms.reduce((a,k)=>a+mtl()[k].c,0),homes=props().filter(canVault),built=homes.filter(p=>p.vault!=null);
@@ -2371,7 +2415,13 @@ $('#inv').addEventListener('click',e=>{
  if(d.cx){csel=csel===d.cx?null:d.cx;renderInv();return}
  if(t.hasAttribute('data-mclaunch')){openLaunch();return}
  if(t.hasAttribute('data-goto-homes')){S.page='props';S.psub='homes';renderAll();scrollTo({top:0});return}
- if(d.sbuy){const[tk,n]=d.sbuy.split('|');buyStock(tk,+n)}
+ if(d.oty){S.oty=d.oty;renderInv();return}
+ if(d.ok!=null){S.ok=+d.ok;renderInv();return}
+ if(d.oe){S.oe=+d.oe;renderInv();return}
+ if(d.obuy){const[tk,n]=d.obuy.split('|');buyOpt(tk,S.oty==='put'?'put':'call',S.ok??0,S.oe||30,+n)}
+ else if(d.occ){const[tk,n]=d.occ.split('|');sellCC(tk,S.ok??0,S.oe||30,+n)}
+ else if(d.oclose){closeOpt(+d.oclose)}
+ else if(d.sbuy){const[tk,n]=d.sbuy.split('|');buyStock(tk,+n)}
  else if(d.ssell){const[tk,n]=d.ssell.split('|');sellStock(tk,+n)}
  else if(d.mbuy){const[k,n]=d.mbuy.split('|');buyMetal(k,+n)}
  else if(d.cbuy){const[tk,a]=d.cbuy.split('|');buyCoin(tk,+a)}
