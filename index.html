@@ -132,6 +132,7 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 
 .bjhands{display:flex;gap:10px 14px;flex-wrap:wrap;justify-content:center}.bjh{padding:6px 4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;transition:box-shadow .2s,opacity .2s}.bjh.cur{box-shadow:0 0 0 2px #ffd66b;background:rgba(0,0,0,.18)}.bjh.won{box-shadow:0 0 0 2px #7dffb5}.bjh.lost{opacity:.6}
 .mkopen{margin:4px 0 10px}.mkpan{margin:4px 0 12px}.mkpan h3{display:flex;align-items:center;justify-content:space-between;gap:8px}.mkx{min-height:32px;padding:0 10px;font-size:13px}.mkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.mkrow small{display:block;color:var(--mut);font-size:13px}.mkrow .btn{flex:none;min-height:42px}.mkrow.held b{color:var(--ink)}
+.upav{margin:0 0 12px}.uphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.uphead b,.uphd b{font-size:17px}.uphd{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;padding:0}.linkb{background:none;border:0;color:var(--mut);font-weight:700;font-size:13px;padding:4px 0}.upall{width:100%;margin:8px 0 4px;line-height:1.2}.upall small{display:block;font-size:12px;font-weight:600;opacity:.8}.upseg{margin:8px 0 2px}.uprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.uprow small{display:block;color:var(--mut);font-size:13px}.uprow .upgold{color:#e0a000}.uprow .btn{min-height:44px;padding:6px 12px;line-height:1.15;font-size:14px}.uprow .btn small{display:block;font-size:11px;font-weight:600;opacity:.8;color:inherit}.uptag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);margin-left:6px}.upmore{display:block;width:100%;text-align:center;border-top:1px solid var(--line);padding:10px 0}.upnext{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.upnext b{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}.chips .cbet{color:var(--ink);font-size:18px;display:block}.cclr{min-height:40px;padding:0 14px}.chint{margin:-6px 0 8px;font-size:12px}
 .chip{--c:#e6261f;width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:12px;background:radial-gradient(circle,var(--c) 0 52%,#fff 53% 58%,var(--c) 59%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.0),0 0 0 3px var(--c),0 3px 6px rgba(0,0,0,.3);background-image:radial-gradient(circle,var(--c) 0 50%,transparent 51%),repeating-conic-gradient(#fff 0 12deg,var(--c) 12deg 45deg);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .chip[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #ffd66b,0 6px 12px rgba(0,0,0,.35)}
@@ -424,6 +425,7 @@ body::after{content:'';display:block;height:64px}
 <main class="band">
   <section class="bizcol">
     <div class="sh"><h2>Your businesses</h2><p>Each one grows through four stages as it earns stars.</p></div>
+    <div id="upav"></div>
     <div id="biz"></div>
     <p class="later" id="later"></p>
   </section>
@@ -2090,6 +2092,47 @@ function doUp(b,st,n){
  else if(n>1)toast(`+${n} levels`,`${esc(bizName(b,st))} is now level ${st.lvl}. Profit ${fmt(before)} → ${fmt(after)} a day.`,'good');
 }
 let sellLot=null,pickLot=0;
+/* ---------- available upgrades: every affordable upgrade in one list, best value first ----------
+   Options per business: +1 level, or a jump to the next star when that is affordable too.
+   Value = extra profit per day for each dollar spent. "Upgrade all" buys the best value repeatedly until cash runs out. */
+let upMore=false,upSig='';
+function upGain(b,st,n){const p0=calc(b,st).profit;st.lvl+=n;const p1=calc(b,st).profit;st.lvl-=n;return p1-p0}
+function upOpts(cash){const L=[];for(const {b,st} of units()){const c1=upCost(b,st);if(c1>cash)continue;
+  const ts=toNextStar(st.lvl),o={b,st,n:1,cost:c1,gain:upGain(b,st,1)};
+  if(ts>1){const cs=upSum(b,st,ts);if(cs<=cash){const g=upGain(b,st,ts);if(g/cs>o.gain/c1||ts<=6)Object.assign(o,{n:ts,cost:cs,gain:g})}}
+  o.v=o.gain/o.cost;L.push(o)}return L}
+function upAllPlan(apply){let cash=S.cash,n=0,cost=0,gain=0;const touched=[];
+ for(let i=0;i<400;i++){const L=upOpts(cash).filter(o=>o.gain>0);if(!L.length)break;const o=L.reduce((a,x)=>x.v>a.v?x:a);
+  if(apply){const c0=S.cash;doUp(o.b,o.st,o.n);if(S.cash===c0)break;cash=S.cash;cost+=c0-S.cash}else{o.st.lvl+=o.n;touched.push(o);cash-=o.cost;cost+=o.cost}
+  n+=o.n;gain+=o.gain}
+ if(!apply)for(const o of touched.reverse())o.st.lvl-=o.n;return{n,cost,gain}}
+function upAll(){const T=toast;let stars0=0;for(const {st} of units())stars0+=stars(st.lvl);toast=()=>{};let r;try{r=upAllPlan(true)}finally{toast=T}
+ let stars1=0;for(const {st} of units())stars1+=stars(st.lvl);if(!r.n)return;
+ log(`Bought ${r.n} upgrades for ${fmt(r.cost)}.`);toast(`${r.n} upgrade${r.n>1?'s':''} bought`,`Spent ${fmt(r.cost)}. Profit up about ${fmt(r.gain)} a day.${stars1>stars0?` Earned ${stars1-stars0} star${stars1-stars0>1?'s':''}.`:''}`,'good')}
+function renderUpav(){const el=$('#upav');if(!el)return;upSig=upSigOf();
+ const all=units();if(!all.length){el.innerHTML='';return}
+ if(S.upHide){el.innerHTML=`<section class="pan upav min"><button class="uphd" data-up="show"><b>⬆ Available upgrades</b><span class="hint">Show</span></button></section>`;return}
+ const so=S.upsort||'value',L=upOpts(S.cash).filter(o=>o.gain>0);
+ L.sort(so==='cheap'?(a,b)=>a.cost-b.cost:so==='star'?(a,b)=>toNextStar(a.st.lvl)-toNextStar(b.st.lvl)||a.cost-b.cost:(a,b)=>b.v-a.v);
+ const best=L.length?L.reduce((a,x)=>x.v>a.v?x:a):null,many=openCities().length>1;
+ const loc=st=>hoodName(st.c,HOODOF[st.lot])+(many?', '+cityOf(st.c).name:'');
+ const row=o=>{const {b,st,n}=o,ts=toNextStar(st.lvl),hitStar=n>=ts,sn=stars(st.lvl)+1,grows=hitStar&&sn<=3&&Math.min(3,sn)>stage(st);
+  return`<div class="uprow"><div><b>${esc(bizName(b,st))}</b>${o===best&&L.length>1?'<span class="uptag">Best value</span>':''}<small>${loc(st)} · level ${st.lvl} → ${st.lvl+n}${hitStar?' ★':''} · <span class="pos">+${fmt(o.gain)}/day</span></small>${ts===1?`<small class="upgold">1 level from a star${grows?`: becomes ${an(lc(b.stages[Math.min(3,sn)]))}`:''}</small>`:''}</div>
+  <button class="btn ghost" data-up="${ukey(st)}|${n}">${n===1?`+1${hitStar?' ★':''}`:`To ★ +${n}`}<small>${fmt(o.cost)}</small></button></div>`};
+ const plan=L.length?upAllPlan(false):null,shown=upMore?L:L.slice(0,5);
+ let next='';{let m=null;for(const {b,st} of all){const c=upCost(b,st);if(c>S.cash&&(!m||c<m.c))m={b,st,c}}if(m)next=`<p class="upnext">Next up: ${esc(bizName(m.b,m.st))} level ${m.st.lvl} → ${m.st.lvl+1} for ${fmt(m.c)} <b>· ${fmt(m.c-S.cash)} to go</b></p>`}
+ el.innerHTML=`<section class="pan upav"><div class="uphead"><b>⬆ Available upgrades</b><button class="linkb" data-up="hide">Hide</button></div>
+ <p class="hint">${L.length?`${L.length} you can afford now · ${so==='cheap'?'cheapest':so==='star'?'closest to a star':'best value'} first`:'Nothing you can afford right now.'}</p>
+ ${plan&&plan.n?`<button class="btn upall" data-up="all">Upgrade all I can afford<small>${plan.n} upgrade${plan.n>1?'s':''} · ${fmt(plan.cost)} · +${fmt(plan.gain)}/day</small></button>`:''}
+ ${L.length>1?`<div class="seg upseg">${[['value','Best value'],['cheap','Cheapest'],['star','Near a star']].map(([k,l])=>`<button data-up="sort:${k}" aria-pressed="${so===k}">${l}</button>`).join('')}</div>`:''}
+ <div class="uplist">${shown.map(row).join('')}</div>
+ ${L.length>5?`<button class="linkb upmore" data-up="more">${upMore?'Show fewer':`Show ${L.length-5} more`}</button>`:''}${next}</section>`}
+const upSigOf=()=>{let a=0,l=0;for(const {b,st} of units()){l+=st.lvl;if(upCost(b,st)<=S.cash)a++}return S.day+'|'+a+'|'+l+'|'+units().length+'|'+(S.upsort||'')+(S.upHide?1:0)+(upMore?1:0)};
+$('#upav').addEventListener('click',e=>{const t=e.target.closest('[data-up]');if(!t||t.disabled)return;const d=t.dataset.up;
+ if(d==='hide'){S.upHide=true}else if(d==='show'){S.upHide=false}else if(d==='more'){upMore=!upMore}else if(d.startsWith('sort:')){S.upsort=d.slice(5)}
+ else if(d==='all'){upAll();renderAll();save();return}
+ else{const[k,n]=d.split('|'),u=units().find(u=>ukey(u.st)===k);if(u){doUp(u.b,u.st,+n);renderAll();save();return}}
+ renderUpav()});
 function renderBiz(){
  const L=lots(),open=L.filter(Boolean),empty=L.length-open.length,c=city();
  {const rd=mrgReady().length,ownM=units().filter(u=>u.b.merged).length;var mb=!ul('mergers')?'':`<article class="card mban${rd?' hot':''}"><div><b>Mergers${rd?` · ${rd} ready`:''}</b><small>${rd?'Combine businesses into one bigger company that earns more and frees up lots.':`Combine businesses into bigger companies, like a factory, shipping and construction company into a space agency.${ownM?` You own ${ownM}.`:''}`}</small></div><button class="btn${rd?'':' ghost'}" data-a="mergers">${rd?'See mergers':'Browse mergers'}</button></article>`}
@@ -2158,7 +2201,7 @@ function expand(cid){
 function viewCity(cid){if(!S.cities[cid])return;S.view=cid;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 function renderLog(){$('#log').innerHTML=S.log.map(l=>`<li><span>Age ${l.d}</span>${esc(l.t)}</li>`).join('')||'<li>Nothing yet.</li>'}
 let sig='';
-function renderAll(){perkRefresh();wxLayer();bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
+function renderAll(){perkRefresh();wxLayer();bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();renderUpav();sig=sigOf();update()}
 const sigOf=()=>{const m=S.me;return[calKey(),S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
@@ -2169,6 +2212,7 @@ function update(){
  if(S.page==="casino"&&S.csub==="sb"&&S.day!==lastCasDraw)renderCas();
  if(S.page==="uw"&&S.day!==lastUwDraw&&!(S.uw&&S.uw.mg))renderUw();
  if(S.page==="me"&&!meHold&&S.day-lastMeDraw>=3){lastMeDraw=S.day;renderMe()}
+ if(!['props','items','me','inv','casino','uw'].includes(S.page)&&upSigOf()!==upSig)renderUpav();
  $('#loan').textContent=fmt(S.loan);$('#int').textContent=fmt(S.loan*rate());
  const av=Math.max(0,loanLimit()-S.loan),bAmt=Math.min(av,Math.max(1000,loanLimit()*.25));
  $('#avail').textContent=fmt(av);
