@@ -485,7 +485,11 @@ const num=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n<10&&n%
 const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const clamp=v=>Math.max(0,Math.min(100,v));
 const rank=()=>0;
-const stars=l=>Math.floor(l/STAR);
+// star levels: 10, 20, 45, 100, 150, then one more star every 50 levels
+const STARL=[10,20,45,100,150];
+const starAt=n=>n<1?0:n<=5?STARL[n-1]:150+(n-5)*50;
+const stars=l=>{let n=0;while(l>=starAt(n+1))n++;return n};
+const toNextStar=l=>starAt(stars(l)+1)-l;
 const stage=st=>Math.min(3,stars(st.lvl));
 const nmS=(b,st)=>b.stages[stage(st)];
 const bizName=(b,st)=>st.nm||b.stages[stage(st)];
@@ -1694,7 +1698,7 @@ function card(st){
  const tag=cm>1?` · popular in ${city().name}`:cm<1?` · slow in ${city().name}`:'';
  return`<article class="card" data-lot="${st.lot}">
  <div class="ch"><span class="sw" style="background:${b.col}"></span><h3>${esc(bizName(b,st))} <button class="linkbtn ren" data-a="rename" aria-label="Rename ${esc(bizName(b,st))}">Rename</button></h3><span class="lv">Level ${st.lvl}${stars(st.lvl)?' '+'★'.repeat(Math.min(5,stars(st.lvl))):''}</span><b class="pf" data-f="pf"></b></div>
- <p class="meta">${b.merged?'<b class="mtag">Merged company</b> ':''}${st.nm?esc(b.stages[sg])+" · ":""}${hoodName(S.view,HOODOF[st.lot])} · stage ${sg+1} of 4${sg<3?` · becomes a ${lc(b.stages[sg+1])} at level ${(sg+1)*STAR}`:' · fully grown'}${tag}</p>
+ <p class="meta">${b.merged?'<b class="mtag">Merged company</b> ':''}${st.nm?esc(b.stages[sg])+" · ":""}${hoodName(S.view,HOODOF[st.lot])} · stage ${sg+1} of 4${sg<3?` · becomes a ${lc(b.stages[sg+1])} at level ${starAt(sg+1)}`:' · fully grown'}${tag}</p>
  <div class="meter" data-f="m"><i data-f="bar"></i></div><p class="meta" data-f="mt"></p>
  <div class="row"><span>Price</span><output data-f="pr"></output><input type="range" min="0.5" max="3" step="0.05" value="${st.price}" data-a="price" aria-label="${b.stages[sg]} price" ${st.mgr?'disabled':''}></div>
  <div class="row"><span>Crews</span><button class="sq" data-a="fire" aria-label="Let one crew go">−</button><output data-f="st"></output><button class="sq" data-a="hire" aria-label="Hire one crew">+</button><span class="hint">${fmt(hireCost(b,st))} to hire, ${fmt(b.wage*K(st)*st.w)}/day each</span></div>
@@ -1809,7 +1813,7 @@ function update(){
   f('pr').textContent=fmt(b.unit*STARX**stars(st.lvl)*st.price);f('st').textContent=st.staff;
   const sl=el.querySelector('[data-a=price]');if(st.mgr&&document.activeElement!==sl)sl.value=st.price;
   el.querySelector('[data-a=hire]').disabled=S.cash<hireCost(b,st)||st.staff>=99;el.querySelector('[data-a=fire]').disabled=st.staff<=1;
-  const u=upCost(b,st),toStar=STAR-st.lvl%STAR;f('up').innerHTML=`Upgrade +1<small>${fmt(u)}</small>`;f('up').disabled=S.cash<u;{const cs=upSum(b,st,toStar),mx=upMaxN(b,st),ms=upSum(b,st,Math.max(1,mx));f('ups').innerHTML=`To next ★ +${toStar}<small>${fmt(cs)}</small>`;f('ups').disabled=S.cash<cs;f('ups').hidden=toStar<2;f('upm').innerHTML=mx>1?`Max +${mx}<small>${fmt(ms)}</small>`:`Max<small>save up</small>`;f('upm').disabled=mx<2}
+  const u=upCost(b,st),toStar=toNextStar(st.lvl);f('up').innerHTML=`Upgrade +1<small>${fmt(u)}</small>`;f('up').disabled=S.cash<u;{const cs=upSum(b,st,toStar),mx=upMaxN(b,st),ms=upSum(b,st,Math.max(1,mx));f('ups').innerHTML=`To next ★ +${toStar}<small>${fmt(cs)}</small>`;f('ups').disabled=S.cash<cs;f('ups').hidden=toStar<2;f('upm').innerHTML=mx>1?`Max +${mx}<small>${fmt(ms)}</small>`:`Max<small>save up</small>`;f('upm').disabled=mx<2}
   f('star').textContent=toStar===1?`Next upgrade earns a star: prices ×${STARX}`:`${toStar} upgrades to the next star (prices ×${STARX})`;
  }
  for(const bt of document.querySelectorAll('#life [data-act]')){const a=ACTS.find(x=>x.id===bt.dataset.act),m=S.me;bt.disabled=m.done[a.id]===m.age||(a.ok&&!a.ok(m))||S.cash<a.c(m)}
@@ -1831,7 +1835,7 @@ $('#biz').addEventListener('click',e=>{
  else if(a==='hire'&&S.cash>=hireCost(b,st)){const h=hireCost(b,st);S.cash-=h;st.staff++;st.inv+=h}
  else if(a==='fire'&&st.staff>1)st.staff--;
  else if(a==='mkt')st.mkt=+t.dataset.k;
- else if(a==='up'){const n=t.dataset.n==='max'?upMaxN(b,st):t.dataset.n==='star'?STAR-st.lvl%STAR:1;doUp(b,st,n)}
+ else if(a==='up'){const n=t.dataset.n==='max'?upMaxN(b,st):t.dataset.n==='star'?toNextStar(st.lvl):1;doUp(b,st,n)}
  else if(a==='mgr'){st.mgr=!st.mgr;if(st.mgr){st.price=bestPrice(b,st);log(`Hired a manager for the ${where(b,st)}.`)}}
  else return;
  renderAll();
@@ -2481,6 +2485,7 @@ const ACH=[
  ['biz10','Business owner','Run 10 businesses at once','s','Business',()=>[units().length,10]],
  ['biz30','Tycoon','Run 30 businesses at once','g','Business',()=>[units().length,30]],
  ['star','First star','Earn a star on any business','b','Business',()=>[Math.max(0,...units().map(u=>stars(u.st.lvl))),1]],
+ ['star5','Five-star','Earn 5 stars on one business (level 150)','g','Business',()=>[Math.max(0,...units().map(u=>stars(u.st.lvl))),5]],
  ['grown','All grown up','Grow a business to its final stage','s','Business',()=>[Math.max(0,...units().map(u=>stage(u.st))),3]],
  ['lvl100','Level 100','Upgrade a business to level 100','g','Business',()=>[Math.max(0,...units().map(u=>u.st.lvl)),100]],
  ['kinds','Jack of all trades','Run 20 different kinds of business','g','Business',()=>[new Set(units().map(u=>u.b.id)).size,20]],
