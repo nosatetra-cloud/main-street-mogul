@@ -367,6 +367,11 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"life" "biz" "side";grid-template-rows:auto}.dec{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.top>div:first-child{flex-basis:100%}.stat b{font-size:20px}.speed{flex:1}.speed button{flex:1}.stats{gap:6px 20px;flex-basis:100%}#biz{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.grow{animation:none}.pop{display:none}}
+.cashpill{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:baseline;gap:8px;padding:8px 14px;min-height:40px;border-radius:999px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);box-shadow:0 6px 18px rgb(0 0 0/.25);font:inherit;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;transition:opacity .2s,translate .2s;cursor:pointer}
+.cashpill small{font-size:12px;font-weight:700;opacity:.75}.cashpill small.pos{color:var(--green,#00a05a);opacity:1}
+.cashpill.off{opacity:0;translate:0 16px;pointer-events:none}
+body::after{content:'';display:block;height:64px}
+@media(prefers-reduced-motion:reduce){.cashpill{transition:none}}
 .savewarn{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,440px);background:#3a1418;color:#ffd9dc;border:1px solid #c0444f;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0008}.savewarn button{margin-left:8px;background:#c0444f;color:#fff;border:0;border-radius:8px;padding:4px 12px;font:inherit;font-weight:700}
 .optbox{grid-column:1/-1;margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a2e36)}.optbox h4{margin:0 0 6px}.optbox .seg{margin:0 6px 6px 0;display:inline-flex;flex-wrap:wrap}
 .oplist{margin:10px 0}.orow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#2a2e36)}.orow small{display:block;color:var(--mut)}.orow .ov{text-align:right}
@@ -406,6 +411,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
   </div>
 </header>
 <div class="banner band" id="away" hidden><span id="awayTxt"></span><button id="awayOk">Nice</button></div>
+<button class="cashpill off" id="cashPill" aria-label="Your cash. Tap to go back to the top." tabindex="-1" aria-hidden="true"><span id="pillCash">$0</span><small id="pillPpd"></small></button>
 <nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="casino" aria-pressed="false">Casino</button><button data-page="me" aria-pressed="false">Profile</button></nav>
 <nav class="tabs band" id="tabs" aria-label="Your cities"></nav>
 <div class="street" aria-label="Your main street: one storefront per business"><svg id="street" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice"></svg><svg id="mov" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="movP"></g><g id="movC0"></g><g id="movC1"></g><g id="movF"></g></svg><div id="wx" aria-hidden="true"></div><div id="pops" aria-hidden="true"></div></div>
@@ -1218,6 +1224,10 @@ function decTimer(){
  f.hidden=decSeen;const h=`Decision<span>${esc(e.t)}</span><i>${t}</i>`;if(h!==fabTxt){f.innerHTML=h;fabTxt=h}
 }
 new IntersectionObserver(es=>{for(const x of es)decSeen=x.isIntersecting;if(S)decTimer()},{threshold:.4}).observe(document.getElementById('dec'));
+/* floating cash pill: shows when the header's cash number is scrolled off screen; tap to jump back up */
+let pillOn=false;
+new IntersectionObserver(es=>{for(const x of es){pillOn=!x.isIntersecting;const p=document.getElementById('cashPill');p.classList.toggle('off',!pillOn);p.tabIndex=pillOn?0:-1;p.setAttribute('aria-hidden',!pillOn);if(pillOn&&S)update()}}).observe(document.getElementById('cash'));
+document.getElementById('cashPill').addEventListener('click',()=>scrollTo({top:0,behavior:RM.matches?'auto':'smooth'}));
 document.getElementById('decFab').addEventListener('click',()=>{const d=$('#dec');d.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});setTimeout(()=>d.querySelector('[data-o]:not(:disabled)')?.focus({preventScroll:true}),400)});
 const SNDON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  SNDOFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -2148,7 +2158,7 @@ function renderAll(){perkRefresh();wxLayer();bellSync();if(S.me)applyUnlocks();p
 const sigOf=()=>{const m=S.me;return[calKey(),S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
- $('#cash').textContent=fmt(S.cash);$('#day').textContent=calTxt();$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
+ $('#cash').textContent=fmt(S.cash);if(pillOn){$('#pillCash').textContent=fmt(S.cash);const pp=$('#pillPpd'),v=S.lastDay||0;pp.textContent=(v>=0?'+':'−')+fmt(Math.abs(v))+'/day';pp.className=v>0?'pos':''}$('#day').textContent=calTxt();$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
  const p=$('#ppd');p.textContent=(S.lastDay>=0?'+':'')+fmt(S.lastDay);p.className=S.lastDay>=0?'pos':'neg';
  $('#nw').textContent=fmt(netWorth());saving();renderHoods();renderSnd();renderHap();for(const b of document.querySelectorAll('#props [data-cost],#items [data-cost]'))b.disabled=S.cash<+b.dataset.cost||b.dataset.block==='1';{const n=activeFx().length+(S.debts||[]).length;$('#fxCount').textContent=n?`· ${n} active`:''}if(S.page==='props'&&S.psub==='islands'&&islands().length&&S.day%3===0&&S.day!==lastIsleDraw){lastIsleDraw=S.day;renderProps()}
  if(S.page==="inv"&&!invHold&&S.day!==lastInvDraw)renderInv();
