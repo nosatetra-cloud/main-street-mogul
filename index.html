@@ -1141,6 +1141,7 @@ function homesHTML(){
   return`<article class="pcard"><div class="pic">${houseArt(d.art,pcond(p),p.done)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">${cityOf(p.c).name} · worth <b>${fmt(p.val)}</b> <span class="${gain>=0?'pos':'neg'}">${gain>=0?'+':''}${Math.round(gain*100)}%</span> · paid ${fmt(p.paid)}</p>
   <p class="meta">${live?`<b>You live here</b> · comfort +${comfort(p)} happiness`:`Rented out · <b class="pos">+${fmt(prent(p))}/day</b>`}</p>
   ${ren.length?`<p class="hint">Renovations</p><div class="renos">${ren.map(r=>{const cost=r[2]*pf(p.c);return`<button class="reno" data-reno="${p.id}|${r[0]}" data-cost="${cost}" ${S.cash<cost?'disabled':''}>${r[1]}<small>${fmt(cost)} → +${fmt(r[3]*pf(p.c))} value</small></button>`}).join('')}</div>`:'<p class="hint">Fully renovated</p>'}
+  ${!live&&p.vault!=null?`<p class="hint">Vault security · ${VAULTS[p.vault][1]}</p>${secHTML(p,'data-vsec')}`:''}
   <div class="acts">${live?'':`<button class="btn" data-movein="${p.id}">Move in</button>`}${live?`<button class="btn" data-goto-res>Manage home</button>`:""}${canVault(p)?`<button class="btn ghost" data-goto-vault2>${p.vault!=null?VAULTS[p.vault][1]:"Add a vault"}</button>`:""}<button class="btn ghost" data-psell="${p.id}">${psell===p.id?'Sure? Sell for '+fmt(p.val*.95):'Sell'}</button></div></div></article>`};
  const sale=k=>{const d=pdef(k,cid),price=pprice(k,cid),up=d.renos.reduce((a,r)=>a+(r[3]-r[2])*pf(cid),0);
   return`<article class="pcard"><div class="pic">${houseArt(d.art,d.worn?0:1)}</div><div class="pb"><h3>${d.name}${k==='special'?` <span class="tag">only in ${c.name}</span>`:''}</h3><p class="meta">${d.note}</p>
@@ -1907,6 +1908,7 @@ document.getElementById('props').addEventListener('click',e=>{
   S.cash-=price;const p={id:cid+':'+k,c:cid,key:k,val:price,paid:price,done:[]};props().push(p);m.fame=clamp(m.fame+(d.fame||0));
   const first=!S.me.liveIn;if(first){m.liveIn=p.id;m.happy=clamp(m.happy+d.joy)}
   log(`Bought a ${lc(d.name)} in ${cityOf(cid).name} for ${fmt(price)}.`);toast(first?'Your first home!':'Property bought',first?`You moved into the ${lc(d.name)}. +${d.joy} happiness.`:`The ${lc(d.name)} is rented out for ${fmt(prent(p))} a day. Move in any time.`,'good')}
+ else if(t.dataset.vsec!=null&&t.closest('#properties,.pcard')){buySec(props().find(x=>x.id===t.dataset.pid),+t.dataset.vsec)}
  else if(t.dataset.reno){const[id,rid]=t.dataset.reno.split('|'),p=props().find(x=>x.id===id),r=p&&pdef(p.key,p.c).renos.find(x=>x[0]===rid);if(!r||p.done.includes(rid))return;const cost=r[2]*pf(p.c);if(S.cash<cost)return;
   S.cash-=cost;p.val+=r[3]*pf(p.c);p.done.push(rid);if(id===m.liveIn)m.happy=clamp(m.happy+2);log(`Renovated: ${lc(r[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Renovation done',`${r[1]}: the property is now worth ${fmt(p.val)}.`,'good')}
  else if(t.dataset.movein){const p=props().find(x=>x.id===t.dataset.movein);if(!p)return;m.liveIn=p.id;m.happy=clamp(m.happy+Math.max(1,comfort(p)-2));log(`Moved into the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`);toast('You moved',`Home is now the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`,'good')}
