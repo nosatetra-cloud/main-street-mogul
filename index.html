@@ -297,6 +297,18 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 .yrs{display:grid;gap:6px}.yr{display:grid;grid-template-columns:90px 80px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.yr small{color:var(--mut)}.qb{display:flex;gap:3px;align-items:flex-end;height:28px}.qb i{flex:1;background:var(--green);border-radius:2px;min-height:0}.qb i.now{opacity:.5}.qb i.neg{background:#e6261f}
 .ipos{width:100%;height:46px;margin:8px 0}
 @media(max-width:600px){.yr{grid-template-columns:70px 60px minmax(0,1fr)}.yr small{grid-column:1/-1}}
+#wx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#wx.snow{background-image:radial-gradient(2.5px 2.5px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 80px 110px,#fff,transparent),radial-gradient(3px 3px at 150px 60px,#fff,transparent),radial-gradient(2px 2px at 210px 160px,#fff,transparent),radial-gradient(2.5px 2.5px at 260px 20px,#fff,transparent);background-size:300px 200px;animation:fall 9s linear infinite;opacity:.9}
+#wx.leaves{background-image:radial-gradient(3px 2px at 40px 40px,#ff7a1a,transparent),radial-gradient(3px 2px at 190px 120px,#e6261f,transparent),radial-gradient(3px 2px at 300px 70px,#ffb400,transparent);background-size:360px 220px;animation:fall 14s linear infinite;opacity:.85}
+#wx.petals{background-image:radial-gradient(2.5px 2px at 60px 50px,#ff9ec7,transparent),radial-gradient(2.5px 2px at 260px 140px,#fff,transparent);background-size:340px 220px;animation:fall 16s linear infinite;opacity:.8}
+@keyframes fall{from{background-position:0 0}to{background-position:-60px 600px}}
+.tw{animation:blink 1.6s infinite}.bat{animation:flap .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes flap{to{transform:scaleY(.6)}}
+.street[data-season=spring]{--sky1:light-dark(#7cc8ff,#0a1430);--sky2:light-dark(#fff8dc,#26305a)}
+.street[data-season=summer]{--sky1:light-dark(#4fb6ff,#0a1430);--sky2:light-dark(#fff1b8,#26305a);--sun:light-dark(#ffcc1a,#f1f2f4)}
+.street[data-season=fall]{--sky1:light-dark(#9fc3e2,#0a1430);--sky2:light-dark(#ffd8a6,#2a2440)}
+.street[data-season=winter]{--sky1:light-dark(#c3d2e2,#0a1430);--sky2:light-dark(#eef2f7,#26305a);--far:light-dark(#dfe8f1,#1b2440)}
+.street[data-deco=halloween]{--sky1:light-dark(#5b4a8a,#120a26);--sky2:light-dark(#ff9a52,#3a1f4a);--far:light-dark(#4a3d66,#1b1430)}
+@media(prefers-reduced-motion:reduce){#wx,.tw,.bat{animation:none}}
 </style>
 </head>
 <body>
@@ -316,7 +328,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 <div class="banner band" id="away" hidden><span id="awayTxt"></span><button id="awayOk">Nice</button></div>
 <nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="me" aria-pressed="false">Profile</button></nav>
 <nav class="tabs band" id="tabs" aria-label="Your cities"></nav>
-<div class="street" aria-label="Your main street: one storefront per business"><svg id="street" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice"></svg><svg id="mov" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="movP"></g><g id="movC0"></g><g id="movC1"></g><g id="movF"></g></svg><div id="pops" aria-hidden="true"></div></div>
+<div class="street" aria-label="Your main street: one storefront per business"><svg id="street" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice"></svg><svg id="mov" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="movP"></g><g id="movC0"></g><g id="movC1"></g><g id="movF"></g></svg><div id="wx" aria-hidden="true"></div><div id="pops" aria-hidden="true"></div></div>
 <div class="hoods" id="hoods" aria-label="Neighborhoods on this street"></div>
 <section class="dec band" id="dec" hidden aria-live="polite"></section>
 <main class="band">
@@ -892,7 +904,7 @@ function front(b,st,x,y,w,h,base){
 function street(){
  const W=1200,H=240,g=H-36,base=g-8,cid=S.view,L=lots(),hl=[0,1,2].map(h=>hoodLv(cid,h)),life=liveliness();let r=7,s='';const rnd=()=>(r=r*16807%2147483647)/2147483647;
  s+=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient><pattern id="win" width="20" height="22" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="12" height="12" rx="2" fill="#fff" opacity=".72"/></pattern><pattern id="lit" width="14" height="16" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="7" height="8" fill="#ffe9a8"/></pattern></defs>`;
- s+=`<rect width="${W}" height="${H}" fill="url(#sky)"/><circle cx="1110" cy="50" r="28" fill="var(--sun)"/>`;
+ s+=`<rect width="${W}" height="${H}" fill="url(#sky)"/><circle cx="1110" cy="50" r="28" fill="var(--sun)"/>`+streetSeason(W,H,g,base,0);
  // the skyline behind fills with lit windows as the city comes alive
  for(let x=-10;x<W;x+=48+rnd()*40){const h=40+rnd()*70*(1+cityOf(cid).K**.12*.15),w=40+rnd()*40,lit=rnd();s+=`<rect x="${x.toFixed(0)}" y="${(g-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="var(--far)"/>`;if(lit<life)s+=`<rect x="${(x+4).toFixed(0)}" y="${(g-h+6).toFixed(0)}" width="${(w-8).toFixed(0)}" height="${(h-14).toFixed(0)}" fill="url(#lit)" opacity=".45"/>`}
  s+=`<rect y="${g-8}" width="${W}" height="8" fill="var(--walk)"/><rect y="${g}" width="${W}" height="36" fill="var(--road)"/>`;
@@ -901,13 +913,13 @@ function street(){
  HOODS.forEach((sl,h)=>{if(hl[h])return;for(const i of sl){const x=SX(i);s+=`<path d="M${x+18} ${base}l5 3-4 2 6 3M${x+70} ${base}l-3 4 5 1-2 3" stroke="#000" stroke-opacity=".3" fill="none"/><rect x="${x+44}" y="${base+3}" width="4" height="2" fill="#9aa3b2" transform="rotate(20 ${x+46} ${base+4})"/>`}});
  L.forEach((st,i)=>{const x=SX(i),w=SW;
   if(!st){const bx=x+6,bw=w-12,by=base-66;
-   s+=`<g data-lot="${i}" style="cursor:pointer"><rect x="${bx}" y="${by}" width="${bw}" height="66" fill="#8d8a86"/><rect x="${bx-2}" y="${by-5}" width="${bw+4}" height="6" fill="#6b6865"/><rect x="${bx+8}" y="${base-44}" width="40" height="26" fill="#4a4744"/><rect x="${bx+4}" y="${base-40}" width="48" height="6" fill="#b08a5a" transform="rotate(-9 ${bx+28} ${base-37})"/><rect x="${bx+4}" y="${base-29}" width="48" height="6" fill="#a07a4a" transform="rotate(7 ${bx+28} ${base-26})"/><rect x="${bx+bw-28}" y="${base-38}" width="20" height="38" fill="#4a4744"/><path d="M${bx+bw-28} ${base-38}l20 38M${bx+bw-8} ${base-38}l-20 38" stroke="#b08a5a" stroke-width="4"/><rect x="${bx+bw/2-24}" y="${by+7}" width="48" height="15" rx="2" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="${bx+bw/2}" y="${by+18}" text-anchor="middle" font-size="9" font-weight="800" fill="#e6261f">FOR SALE</text></g>`;return}
+   s+=`<g data-lot="${i}" style="cursor:pointer"><rect x="${bx}" y="${by}" width="${bw}" height="66" fill="#8d8a86"/><rect x="${bx-2}" y="${by-5}" width="${bw+4}" height="6" fill="#6b6865"/><rect x="${bx+8}" y="${base-44}" width="40" height="26" fill="#4a4744"/><rect x="${bx+4}" y="${base-40}" width="48" height="6" fill="#b08a5a" transform="rotate(-9 ${bx+28} ${base-37})"/><rect x="${bx+4}" y="${base-29}" width="48" height="6" fill="#a07a4a" transform="rotate(7 ${bx+28} ${base-26})"/><rect x="${bx+bw-28}" y="${base-38}" width="20" height="38" fill="#4a4744"/><path d="M${bx+bw-28} ${base-38}l20 38M${bx+bw-8} ${base-38}l-20 38" stroke="#b08a5a" stroke-width="4"/><rect x="${bx+bw/2-24}" y="${by+7}" width="48" height="15" rx="2" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="${bx+bw/2}" y="${by+18}" text-anchor="middle" font-size="9" font-weight="800" fill="#e6261f">FOR SALE</text></g>`+seasonDeco(bx,by,bw,base,i);return}
   const b=BY[st.id],h=bh(st),y=base-h,sg=stage(st);
   s+=`<g class="${grown===ukey(st)?'grow':''}" style="transform-origin:${x+w/2}px ${base}px">`;
   if(b.icon==='wheel'){const cx=x+w/2,cy=y-28,R=30+sg*4;s+=`<line x1="${cx-14}" y1="${y}" x2="${cx}" y2="${cy}" stroke="#14161a" stroke-width="3"/><line x1="${cx+14}" y1="${y}" x2="${cx}" y2="${cy}" stroke="#14161a" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${b.col}" stroke-width="4"/>`;for(let k=0;k<8;k++){const a=k*Math.PI/4;s+=`<line x1="${cx}" y1="${cy}" x2="${(cx+R*Math.cos(a)).toFixed(1)}" y2="${(cy+R*Math.sin(a)).toFixed(1)}" stroke="${b.col}" stroke-width="1.5"/><rect x="${(cx+R*Math.cos(a)-4).toFixed(1)}" y="${(cy+R*Math.sin(a)).toFixed(1)}" width="8" height="7" rx="2" fill="${['#e6261f','#ffb400','#0a5cff','#00a05a'][k%4]}"/>`}}
   if(sg>=3)s+=stageBeams(x,y,w,base);
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${b.col}"/><rect x="${x+w-14}" y="${y}" width="14" height="${h}" fill="#000" opacity=".18"/><rect x="${x-3}" y="${y-6}" width="${w+6}" height="8" fill="#000" opacity=".28"/>`;
-  s+=front(b,st,x,y,w,h,base);s+=stageDeco(b,st,x,y,w,h,base,sg);
+  s+=front(b,st,x,y,w,h,base);s+=stageDeco(b,st,x,y,w,h,base,sg);s+=seasonDeco(x,y,w,base,i);
   const top=Math.max(26,y-30);
   if(b.icon==='car')s+=`<g transform="translate(${x+w-40} ${base-4})"><path d="M-30 0v-9l7-8h20l8 8h6v9z" fill="var(--red)" stroke="#14161a"/><circle cx="-22" cy="1" r="4.5" fill="#14161a"/><circle cx="2" cy="1" r="4.5" fill="#14161a"/></g>`;
   if(b.icon==='plane')s+=`<g transform="translate(${x+w/2} ${Math.max(22,y-36)}) scale(${1+sg*.15})"><path d="M-26 0h40q8 0 10 3q-2 3-10 3h-40z" fill="#fff" stroke="#14161a"/><path d="M-6 3l-12 14h7l16-14zM-6 3l-12-12h7l16 12zM-26 0l-5-9h5l6 9z" fill="${b.col}" stroke="#14161a"/></g>`;
@@ -921,11 +933,13 @@ function street(){
   s+='</g>';
  });
  // revived neighborhoods get trees; thriving ones get string lights
- const tree=gx=>`<rect x="${gx-1.5}" y="${base-14}" width="3" height="14" fill="#6b4a2b"/><circle cx="${gx}" cy="${base-24}" r="9" fill="#2f9e5b"/><circle cx="${gx-5}" cy="${base-18}" r="6" fill="#2f9e5b"/><circle cx="${gx+5}" cy="${base-19}" r="6" fill="#3fb36b"/>`;
+ const cs=cal().s,lf=cs===2?['#e6261f','#ff7a1a','#ffb400']:cs===0?['#3fb36b','#4cc47a','#3fb36b']:['#2f9e5b','#2f9e5b','#3fb36b'];
+ const tree=gx=>cs===3?`<rect x="${gx-1.5}" y="${base-22}" width="3" height="22" fill="#6b4a2b"/><path d="M${gx} ${base-16}l-8-8M${gx} ${base-20}l7-9M${gx} ${base-12}l9-5" stroke="#6b4a2b" stroke-width="2" stroke-linecap="round"/><path d="M${gx-10} ${base-25}h5M${gx+5} ${base-30}h5M${gx+7} ${base-18}h4" stroke="#f4f8fc" stroke-width="2.5" stroke-linecap="round"/>`:`<rect x="${gx-1.5}" y="${base-14}" width="3" height="14" fill="#6b4a2b"/><circle cx="${gx}" cy="${base-24}" r="9" fill="${lf[0]}"/><circle cx="${gx-5}" cy="${base-18}" r="6" fill="${lf[1]}"/><circle cx="${gx+5}" cy="${base-19}" r="6" fill="${lf[2]}"/>${cs===0?`<circle cx="${gx-3}" cy="${base-27}" r="1.8" fill="#ff9ec7"/><circle cx="${gx+4}" cy="${base-22}" r="1.8" fill="#ff9ec7"/><circle cx="${gx-6}" cy="${base-17}" r="1.8" fill="#fff"/>`:''}`;
  HOODS.forEach((sl,h)=>{if(!hl[h])return;
   for(const i of sl)s+=tree(SX(i)-7.5);if(h===2)s+=tree(SX(9)+SW+7.5);
   if(hl[h]>=2)for(const i of sl){const x=SX(i),y0=base-66;s+=`<path d="M${x-7} ${y0}q${(SW+15)/2} 14 ${SW+15} 0" fill="none" stroke="#14161a" stroke-opacity=".5"/>`;for(let t=.1;t<1;t+=.2){const px=x-7+t*(SW+15),py=y0+2*t*(1-t)*14;s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.4" fill="#ffd66b" stroke="#14161a" stroke-width=".5"/>`}}
  });
+ s+=streetSeason(W,H,g,base,1);
  $('#street').innerHTML=s;grown='';
 }
 function drawChart(){
@@ -1772,8 +1786,8 @@ function expand(cid){
 function viewCity(cid){if(!S.cities[cid])return;S.view=cid;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 function renderLog(){$('#log').innerHTML=S.log.map(l=>`<li><span>Age ${l.d}</span>${esc(l.t)}</li>`).join('')||'<li>Nothing yet.</li>'}
 let sig='';
-function renderAll(){perkRefresh();bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
-const sigOf=()=>{const m=S.me;return[S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
+function renderAll(){perkRefresh();wxLayer();bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
+const sigOf=()=>{const m=S.me;return[calKey(),S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
  $('#cash').textContent=fmt(S.cash);$('#day').textContent=calTxt();$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
@@ -2536,33 +2550,75 @@ function openAch(f){
  dlg.hidden=false;
 }
 document.getElementById('box').addEventListener('click',e=>{const t=e.target.closest('[data-achf]');if(t){const y=box.scrollTop;openAch(t.dataset.achf);box.scrollTop=y}});
-/* ---------- calendar: seasons, quarters, year-by-year ---------- */
-const QDAYS=YEAR/4;
-// [name, icon, demand by business, holiday: [name, first day, last day, boost, business ids or null for all, blurb]]
+/* ---------- calendar: months, seasons, quarters, holidays ---------- */
+// A year is 48 days: 12 months of 4 days, starting in January. Quarters are Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec.
+const MDAYS=YEAR/12,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const SEAS=[
- {n:'Spring',ic:'🌱',m:{lawn:1.3,dogs:1.15,realty:1.15,beauty:1.1,gym:1.15,repair:1.1},hol:['Spring Festival',4,7,1.15,null,'Crowds are out: +15% customers everywhere.']},
- {n:'Summer',ic:'☀️',m:{lemon:1.3,icecream:1.4,boats:1.25,cruise:1.2,park:1.25,film:1.1,coffee:.9},hol:['Summer Break',3,9,1.25,['park','cinema','icecream','film','cruise','lemon','boats','esports','stream','sports'],'School’s out: +25% customers at fun and food spots.']},
- {n:'Fall',ic:'🍂',m:{books:1.2,clothing:1.15,sneakers:1.15,sports:1.2,cars:1.1,icecream:.8,lemon:.8,boats:.85},hol:['Black Friday',8,10,1.4,['clothing','sneakers','mall','beauty','books','cars','ev','music','auction'],'Shoppers everywhere: +40% customers at stores.']},
- {n:'Winter',ic:'❄️',m:{coffee:1.25,bake:1.2,mall:1.2,cinema:1.2,stream:1.2,esports:1.15,diner:1.1,lemon:.7,icecream:.65,lawn:.5,boats:.75,cruise:.9},hol:['Holiday Season',5,11,1.3,['mall','clothing','sneakers','bake','coffee','books','beauty','auction','cinema','music'],'Holiday shopping: +30% customers at stores and cafés.']}];
-const cal=(d=S.day)=>{const i=Math.max(0,d-1);return{y:Math.floor(i/YEAR)+1,q:Math.floor(i%YEAR/QDAYS),dq:i%QDAYS+1}};
-const holNow=()=>{const c=cal(),h=SEAS[c.q].hol;return c.dq>=h[1]&&c.dq<=h[2]?h:null};
-function seasonM(id){const c=cal(),s=SEAS[c.q];let m=s.m[id]??1;const h=s.hol;if(c.dq>=h[1]&&c.dq<=h[2]&&(!h[4]||h[4].includes(id)))m*=h[3];return m}
-const calTxt=()=>{const c=cal(),h=holNow();return`${SEAS[c.q].ic} ${SEAS[c.q].n} · Year ${c.y}${h?` · 🎉 ${h[0]}`:''}`};
+ {id:'spring',n:'Spring',ic:'🌱',m:{lawn:1.3,dogs:1.15,realty:1.15,beauty:1.1,gym:1.15,repair:1.1}},
+ {id:'summer',n:'Summer',ic:'☀️',m:{lemon:1.3,icecream:1.4,boats:1.25,cruise:1.2,park:1.25,film:1.1,coffee:.9}},
+ {id:'fall',n:'Fall',ic:'🍂',m:{books:1.2,clothing:1.15,sneakers:1.15,sports:1.2,cars:1.1,icecream:.8,lemon:.8,boats:.85}},
+ {id:'winter',n:'Winter',ic:'❄️',m:{coffee:1.25,bake:1.2,mall:1.2,cinema:1.2,stream:1.2,esports:1.15,diner:1.1,lemon:.7,icecream:.65,lawn:.5,boats:.75,cruise:.9}}];
+const STORES=['clothing','sneakers','mall','beauty','books','cars','ev','music','auction'];
+// [id, name, icon, month, first day, last day, boost, business ids or null for all, blurb]
+const HOLS=[
+ ['newyear','New Year’s','🎆',0,1,1,1.1,null,'Happy New Year! +10% customers everywhere today.'],
+ ['spring','Spring Festival','🌸',3,1,4,1.15,null,'Crowds are out: +15% customers everywhere.'],
+ ['summer','Summer Break','🏖️',6,1,4,1.25,['park','cinema','icecream','film','cruise','lemon','boats','esports','stream','sports'],'School’s out: +25% customers at fun and food spots.'],
+ ['halloween','Halloween','🎃',9,3,4,1.25,['bake','mall','cinema','beauty','music','park','film','stream','clothing'],'Trick or treat: +25% customers at candy, costume and fright spots.'],
+ ['thanks','Thanksgiving','🦃',10,3,3,1.25,['diner','pizza','bake','coffee','icecream','lemon','sports'],'Feast day: +25% customers at food spots.'],
+ ['bfriday','Black Friday','🛍️',10,4,4,1.4,STORES,'Shoppers everywhere: +40% customers at stores.'],
+ ['xmas','Christmas','🎄',11,1,4,1.3,[...STORES,'bake','coffee','cinema'],'Holiday shopping: +30% customers at stores and cafés.']];
+const cal=(d=S.day)=>{const i=Math.max(0,d-1),di=i%YEAR,m=Math.floor(di/MDAYS);return{y:Math.floor(i/YEAR)+1,m,dm:di%MDAYS+1,q:Math.floor(m/3),s:m===11||m<2?3:m<5?0:m<8?1:2}};
+const holNow=(c=cal())=>HOLS.find(h=>h[3]===c.m&&c.dm>=h[4]&&c.dm<=h[5])||null;
+// decorations stay up for the whole month (October, November, December) or the first day of January
+const decoNow=(c=cal())=>c.m===9?'halloween':c.m===10?'thanks':c.m===11?'xmas':c.m===0&&c.dm===1?'newyear':'';
+function seasonM(id){const c=cal();let m=SEAS[c.s].m[id]??1;const h=holNow(c);if(h&&(!h[7]||h[7].includes(id)))m*=h[6];return m}
+const calTxt=()=>{const c=cal(),h=holNow(c);return`Day ${num(S.day)} · ${SEAS[c.s].ic} ${MON[c.m]} · Year ${c.y}${h?` · ${h[2]} ${h[1]}`:''}`};
+const calKey=()=>{const c=cal();return c.s+'|'+decoNow(c)+'|'+(holNow(c)?.[0]||'')};
 function calTick(tot,bizTot,offline){
  S.qp=(S.qp||0)+tot;S.qb=(S.qb||0)+bizTot;
  const c=cal();
- if(c.dq===1&&S.day>1){const pc=cal(S.day-1),L=S.qlog||(S.qlog=[]),prev=L[L.length-1];
+ if(c.dm===1&&c.m%3===0&&S.day>1){const pc=cal(S.day-1),L=S.qlog||(S.qlog=[]),prev=L[L.length-1];
   L.push({y:pc.y,q:pc.q,p:S.qp,b:S.qb,nw:netWorth()});if(L.length>240)L.shift();
-  if(!offline){const ch=prev&&prev.p>0?Math.round((S.qp/prev.p-1)*100):null;toast(`${SEAS[pc.q].n} report · Year ${pc.y}`,`Q${pc.q+1} profit ${fmt(S.qp)}${ch===null?'':ch>=0?`, up ${ch}%`:`, down ${-ch}%`}. ${SEAS[c.q].ic} ${SEAS[c.q].n} begins.`,'good')}
+  if(!offline){const ch=prev&&prev.p>0?Math.round((S.qp/prev.p-1)*100):null;toast(`Q${pc.q+1} report · Year ${pc.y}`,`Profit ${fmt(S.qp)}${ch===null?'':ch>=0?`, up ${ch}%`:`, down ${-ch}%`} from last quarter.`,'good')}
   ipoQuarter(prev,L[L.length-1],offline);fdnQuarter(offline);S.qp=0;S.qb=0}
- const h=SEAS[c.q].hol;if(c.dq===h[1]&&!offline)toast(`🎉 ${h[0]}`,h[5],'good');
+ if(offline)return;
+ if(c.dm===1&&[2,5,8,11].includes(c.m))toast(`${SEAS[c.s].ic} ${SEAS[c.s].n} is here`,c.s===3?'Coffee, malls and movies pick up. Ice cream and lawn care slow down.':c.s===0?'Lawn care, gyms and real estate pick up.':c.s===1?'Ice cream, lemonade, boats and theme parks boom.':'Books, fashion and sports pick up. Ice cream slows down.','good');
+ const h=holNow(c);if(h&&c.dm===h[4])toast(`${h[2]} ${h[1]}`,h[8],'good');
+ if(c.m===0&&c.dm===1&&S.day>1)newYearFx(c.y);
 }
+// falling snow, leaves or petals, drawn as a light CSS layer over the street
+function wxLayer(){const el=document.getElementById('wx');if(!el)return;const c=cal(),k=c.s===3?'snow':c.s===2?'leaves':c.m===3||c.m===4?'petals':'';el.className=k;
+ const st=document.querySelector('.street');if(st){st.dataset.season=SEAS[c.s].id;st.dataset.deco=decoNow(c)}}
+function newYearFx(y){if(RM.matches)return;const st=document.querySelector('.street');if(!st)return;popAt(600,60,`Happy New Year! Year ${y}`,'big');
+ for(let b=0;b<7;b++){const cx=120+Math.random()*960,cy=30+Math.random()*60,col=pick(['#ffd66b','#ff4fa0','#5b7cfa','#2bd38a','#ff7a1a','#ffffff']);
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2,sp=40+Math.random()*30,g=svgEl(`<circle r="2.2" fill="${col}"/>`,'movF');ents.push({k:'f',g,x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:0,t:2+b*.15})}}}
+// per-building seasonal touches: snow on roofs, holiday lights, wreaths, pumpkins
+function seasonDeco(x,y,w,base,i){const c=cal(),d=decoNow(c);let s='';
+ if(c.s===3)s+=`<path d="M${x-3} ${y-5}q${(w+6)/4} -5 ${(w+6)/2} -1q${(w+6)/4} -5 ${(w+6)/2} 1v4h-${w+6}z" fill="#f4f8fc"/>`;
+ if(d==='xmas'){const n=Math.max(4,Math.floor(w/12));s+=`<path d="M${x} ${y+3}q${w/2} 8 ${w} 0" fill="none" stroke="#14161a" stroke-opacity=".5"/>`;for(let k=0;k<=n;k++){const t=k/n,px=x+t*w,py=y+3+4*t*(1-t)*8;s+=`<circle class="tw" style="animation-delay:${(k%3)*.4}s" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6" fill="${['#e6261f','#2bd38a','#ffd66b','#5b7cfa'][(k+i)%4]}"/>`}
+  s+=`<g transform="translate(${x+w/2} ${Math.min(base-50,y+30)})"><circle r="9" fill="none" stroke="#1f8a4c" stroke-width="5"/><path d="M-4 7l4-4 4 4M0 3l-3 7M0 3l3 7" stroke="#e6261f" stroke-width="2.5" fill="none"/></g>`}
+ if(d==='halloween'){s+=`<g transform="translate(${x+w-14} ${base-6})"><ellipse rx="9" ry="7" fill="#ff7a1a" stroke="#14161a"/><path d="M-1-7v-3h2v3" fill="#2f6b2a"/><path d="M-5-2l2-2 2 2zM1-2l2-2 2 2zM-5 2q5 4 10 0" fill="#ffd66b" stroke="#14161a" stroke-width=".6"/></g>`;
+  const n=Math.max(4,Math.floor(w/12));for(let k=0;k<=n;k++)s+=`<circle class="tw" style="animation-delay:${(k%2)*.5}s" cx="${(x+k/n*w).toFixed(1)}" cy="${(y+3+4*(k/n)*(1-k/n)*7).toFixed(1)}" r="2.4" fill="${k%2?'#ff7a1a':'#9b5cff'}"/>`}
+ if(d==='thanks'&&i%2===0)s+=`<g transform="translate(${x+12} ${base-4})"><rect x="-8" y="-9" width="22" height="9" rx="2" fill="#d9b44a" stroke="#8a6a1f"/><path d="M-6-6h18M-6-3h18" stroke="#8a6a1f" stroke-width=".7"/><ellipse cx="3" cy="-12" rx="6" ry="4.5" fill="#ff7a1a" stroke="#14161a" stroke-width=".7"/><ellipse cx="11" cy="-11" rx="4" ry="3.2" fill="#e6261f" stroke="#14161a" stroke-width=".7"/></g>`;
+ return s}
+// whole-street touches: sun, sky extras, ground, big tree, banners
+function streetSeason(W,H,g,base,front){const c=cal(),d=decoNow(c);let s='';
+ if(!front){
+ if(c.s===1)s+=`<g opacity=".35">${[0,1,2,3,4,5,6,7].map(k=>`<line x1="1110" y1="50" x2="${1110+Math.cos(k*Math.PI/4)*52}" y2="${50+Math.sin(k*Math.PI/4)*52}" stroke="var(--sun)" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>`;
+ if(d==='halloween')s+=`<circle cx="1110" cy="50" r="30" fill="#ffd66b" opacity=".9"/>`+[[200,40],[330,62],[760,35],[900,58]].map(([bx,by])=>`<path class="bat" d="M${bx} ${by}q-6-8-14-4q4 2 3 6q-5-2-8 1q6 1 9 5q3-4 10-4q7 0 10 4q3-4 9-5q-3-3-8-1q-1-4 3-6q-8-4-14 4z" fill="#14161a"/>`).join('');
+ return s}
+ if(c.s===3)s+=`<rect y="${g-10}" width="${W}" height="5" rx="2" fill="#f4f8fc"/>`+Array.from({length:14},(_,k)=>`<ellipse cx="${k*90+30}" cy="${g-6}" rx="${18+k%3*6}" ry="5" fill="#f4f8fc"/>`).join('');
+ if(c.s===2)s+=Array.from({length:40},(_,k)=>`<ellipse cx="${(k*131)%W}" cy="${g-3-(k%3)}" rx="3" ry="1.6" transform="rotate(${k*37%180} ${(k*131)%W} ${g-3})" fill="${['#e6261f','#ff7a1a','#ffb400','#b5541c'][k%4]}"/>`).join('');
+ if(c.s===0)s+=Array.from({length:30},(_,k)=>`<circle cx="${(k*97+20)%W}" cy="${g-4}" r="2.2" fill="${['#ff4fa0','#ffd66b','#ffffff','#9b5cff'][k%4]}"/>`).join('');
+ if(d==='thanks'||d==='newyear'||d==='xmas'){const t=d==='thanks'?'Happy Thanksgiving':d==='xmas'?'Merry Christmas':`Happy New Year · Year ${c.y}`;s+=`<g transform="translate(600 30)"><path d="M-170 -14h340l-12 14 12 14h-340l12-14z" fill="${d==='thanks'?'#b5541c':d==='xmas'?'#b3121a':'#14161a'}"/><text y="5" text-anchor="middle" font-size="17" font-weight="800" fill="${d==='thanks'?'#fff3d6':'#ffd66b'}">${t}</text></g>`}
+ return s}
 function yearsHTML(){
  const L=(S.qlog||[]).slice(),c=cal();L.push({y:c.y,q:c.q,p:S.qp||0,nw:netWorth(),now:1});
  const Y={};for(const r of L)(Y[r.y]=Y[r.y]||[]).push(r);
  const ys=Object.keys(Y).map(Number).sort((a,b)=>b-a).slice(0,12);if(!ys.length)return'';
- return`<h3 class="tierh" style="margin-top:22px">Year by year</h3><p class="hint">Each year has four seasons of ${QDAYS} days: spring (Q1), summer (Q2), fall (Q3) and winter (Q4).</p><div class="yrs">${ys.map(y=>{const qs=[0,1,2,3].map(q=>Y[y].find(r=>r.q===q)),mx=Math.max(1,...qs.map(r=>r?Math.abs(r.p):0)),tot=qs.reduce((a,r)=>a+(r?r.p:0),0),last=Y[y][Y[y].length-1];
-  return`<div class="yr"><b>Year ${y}${y===c.y?' <small>so far</small>':''}</b><div class="qb">${qs.map((r,q)=>`<i title="${SEAS[q].n}: ${r?fmt(r.p):'—'}" class="${r&&r.now?'now':''}${r&&r.p<0?' neg':''}" style="height:${r?Math.max(4,Math.abs(r.p)/mx*100):0}%"></i>`).join('')}</div><span class="${tot<0?'neg':'pos'}">${sgn(tot)}</span><small>Net worth ${fmt(last.nw)}</small></div>`}).join('')}</div>`;
+ return`<h3 class="tierh" style="margin-top:22px">Year by year</h3><p class="hint">Each year runs January to December, ${MDAYS} days a month. Q1 is Jan–Mar, Q2 Apr–Jun, Q3 Jul–Sep and Q4 Oct–Dec.</p><div class="yrs">${ys.map(y=>{const qs=[0,1,2,3].map(q=>Y[y].find(r=>r.q===q)),mx=Math.max(1,...qs.map(r=>r?Math.abs(r.p):0)),tot=qs.reduce((a,r)=>a+(r?r.p:0),0),last=Y[y][Y[y].length-1];
+  return`<div class="yr"><b>Year ${y}${y===c.y?' <small>so far</small>':''}</b><div class="qb">${qs.map((r,q)=>`<i title="Q${q+1}: ${r?fmt(r.p):'—'}" class="${r&&r.now?'now':''}${r&&r.p<0?' neg':''}" style="height:${r?Math.max(4,Math.abs(r.p)/mx*100):0}%"></i>`).join('')}</div><span class="${tot<0?'neg':'pos'}">${sgn(tot)}</span><small>Net worth ${fmt(last.nw)}</small></div>`}).join('')}</div>`;
 }
 
 /* ---------- permanent perks: set bonuses, city projects, rival wins ---------- */
