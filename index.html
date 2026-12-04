@@ -400,7 +400,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
     <div class="stat"><span>Net worth</span><b id="nw">$0</b></div>
   </div>
   <div class="saving" id="saving"><div class="kv"><span>Saving for the <b id="savName"></b></span><span id="savTxt"></span></div><div class="meter"><i id="savBar"></i></div></div>
-  <div class="hbtns"><button class="snd bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i hidden>0</i></button><button class="snd" id="snd" aria-label="Sound for decisions" aria-pressed="true"></button></div>
+  <div class="hbtns"><button class="snd bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i hidden>0</i></button><button class="snd" id="snd" aria-label="Sound for decisions" aria-pressed="true"></button><button class="snd" id="hap" aria-label="Vibration" aria-pressed="true"></button></div>
   <div class="speed" role="group" aria-label="Game speed">
     <button data-sp="0" aria-pressed="false">Pause</button><button data-sp="1" aria-pressed="true">1×</button>
   </div>
@@ -797,7 +797,7 @@ function stepDay(offline){
  stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);checkUnlocks(offline);checkAch(offline);
  if(offline)return;
  if(!S.event&&S.day>=S.nextEv)newEvent();
- for(const g of GOALS)if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.cash+=g.r;log(`Goal reached: ${g.t}${g.r?` (+${fmt(g.r)})`:''}.`);toast('Goal reached',g.t+(g.r?` · +${fmt(g.r)} bonus`:''),'good')}
+ for(const g of GOALS)if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;hap('big');S.cash+=g.r;log(`Goal reached: ${g.t}${g.r?` (+${fmt(g.r)})`:''}.`);toast('Goal reached',g.t+(g.r?` · +${fmt(g.r)} bonus`:''),'good')}
 }
 const GOALS=[
  {id:'g1',t:'Hire a second crew',f:()=>units().some(u=>u.st.staff>=2),r:100},
@@ -1103,6 +1103,7 @@ function popAt(x,y,t,cls){
  const e=document.createElement('span');e.className='pop '+(cls||'');e.textContent=t;e.style.left=(x*sc-offX)+'px';e.style.top=Math.max(4,y*sc-offY)+'px';box.append(e);setTimeout(()=>e.remove(),3200);
 }
 function celebrate(h,msg){
+ hap('big');
  const a=SX(HOODS[h][0]),z=SX(HOODS[h].at(-1))+SW;popAt((a+z)/2,70,msg,'big');
  if(RM.matches)return;
  for(let i=0;i<46;i++){const g=svgEl(`<rect x="-1.5" y="-2.5" width="3" height="5" fill="${pick(['#e6261f','#ffb400','#0a5cff','#00a05a','#ff4fa0','#7b4dff'])}"/>`,'movF');
@@ -1195,7 +1196,19 @@ function chime(){
  if(!actx||S.sound===false)return;const t=actx.currentTime;
  for(const[f,d]of[[660,0],[880,.15],[1320,.3]]){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.16,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.45);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.5)}
 }
-function alertEvent(){chime();if(S.sound!==false&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.([70,50,70])}
+function alertEvent(){chime();hap('alert')}
+/* ---------- haptics: Android vibrates; iPhone (iOS 18+) gets a tap from a hidden system switch, which only works right after a touch ---------- */
+const HAPP={tap:[[8],[0]],ok:[[18],[0]],win:[[20,70,35],[0,110]],big:[[30,60,30,60,70],[0,110,220]],bad:[[60,40,60],[0,120]],alert:[[70,50,70],[0,120]]};
+const IOSH=!/Android/.test(navigator.userAgent)&&(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+let hapLab=null;
+function hapTick(){if(!hapLab){const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapsw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');i.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';hapLab=document.createElement('label');hapLab.htmlFor='hapsw';hapLab.hidden=true;document.body.append(i,hapLab)}hapLab.click()}
+function hap(k){
+ if(!S||S.haptic===false||!navigator.userActivation?.hasBeenActive)return;const p=HAPP[k]||HAPP.tap;
+ if(!IOSH&&navigator.vibrate){try{navigator.vibrate(p[0])}catch(_){}return}
+ if(IOSH)for(const t of p[1])t?setTimeout(hapTick,t):hapTick();
+}
+// a light tick on every button press
+document.addEventListener('click',e=>{const b=e.target.closest('button,[role=button],.btn');if(b&&!b.disabled&&b.id!=='hap')hap('tap')},true);
 function decTimer(){
  const e=S.event,f=$('#decFab'),title=e?'● Decision waiting · Main Street Mogul':'Main Street Mogul';
  if(document.title!==title)document.title=title;
@@ -1208,6 +1221,10 @@ new IntersectionObserver(es=>{for(const x of es)decSeen=x.isIntersecting;if(S)de
 document.getElementById('decFab').addEventListener('click',()=>{const d=$('#dec');d.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});setTimeout(()=>d.querySelector('[data-o]:not(:disabled)')?.focus({preventScroll:true}),400)});
 const SNDON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  SNDOFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const HAPON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8v8M19.5 8v8M2 10v4M22 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ HAPOFF='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function renderHap(){const b=$('#hap'),on=S.haptic!==false;if(b.dataset.on===String(on))return;b.dataset.on=on;b.setAttribute('aria-pressed',on);b.title=on?'Vibration on':'Vibration off';b.innerHTML=on?HAPON:HAPOFF}
+document.getElementById('hap').addEventListener('click',()=>{S.haptic=S.haptic===false;renderHap();if(S.haptic)hap('ok')});
 function renderSnd(){const b=$('#snd'),on=S.sound!==false;b.setAttribute('aria-pressed',on);b.title=on?'Decision sounds on':'Decision sounds off';b.innerHTML=on?SNDON:SNDOFF}
 document.getElementById('snd').addEventListener('click',()=>{S.sound=S.sound===false;renderSnd();if(S.sound)chime()});
 
@@ -2133,7 +2150,7 @@ function update(){
  document.documentElement.style.setProperty('--fav',favCol());
  $('#cash').textContent=fmt(S.cash);$('#day').textContent=calTxt();$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
  const p=$('#ppd');p.textContent=(S.lastDay>=0?'+':'')+fmt(S.lastDay);p.className=S.lastDay>=0?'pos':'neg';
- $('#nw').textContent=fmt(netWorth());saving();renderHoods();renderSnd();for(const b of document.querySelectorAll('#props [data-cost],#items [data-cost]'))b.disabled=S.cash<+b.dataset.cost||b.dataset.block==='1';{const n=activeFx().length+(S.debts||[]).length;$('#fxCount').textContent=n?`· ${n} active`:''}if(S.page==='props'&&S.psub==='islands'&&islands().length&&S.day%3===0&&S.day!==lastIsleDraw){lastIsleDraw=S.day;renderProps()}
+ $('#nw').textContent=fmt(netWorth());saving();renderHoods();renderSnd();renderHap();for(const b of document.querySelectorAll('#props [data-cost],#items [data-cost]'))b.disabled=S.cash<+b.dataset.cost||b.dataset.block==='1';{const n=activeFx().length+(S.debts||[]).length;$('#fxCount').textContent=n?`· ${n} active`:''}if(S.page==='props'&&S.psub==='islands'&&islands().length&&S.day%3===0&&S.day!==lastIsleDraw){lastIsleDraw=S.day;renderProps()}
  if(S.page==="inv"&&!invHold&&S.day!==lastInvDraw)renderInv();
  if(S.page==="casino"&&S.csub==="sb"&&S.day!==lastCasDraw)renderCas();
  if(S.page==="uw"&&S.day!==lastUwDraw&&!(S.uw&&S.uw.mg))renderUw();
@@ -2527,7 +2544,7 @@ const chipLbl=x=>{for(const[v,u]of[[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e
 const CHIPC=['#e6261f','#2f7bff','#2bd38a','#14161a','#9b5cff','#ffb400'];
 function chipsHTML(){const v=chipVals(),b=betNow();if(!v.length)return'<p class="hint">You need at least $10 to play.</p>';
  return`<div class="chips"><span>Bet</span>${v.map((x,i)=>`<button class="chip" style="--c:${CHIPC[i%6]}" data-chip="${x}" aria-pressed="${b===x}">${chipLbl(x)}</button>`).join('')}</div>`}
-function casPay(bet,ret){const C=cas().st,net=ret-bet;S.cash+=ret;C.hands++;if(net>=0)C.won+=net;else C.lost-=net;if(net>C.big)C.big=net;stat().casino=(stat().casino||0)+net}
+function casPay(bet,ret){const C=cas().st,net=ret-bet;if(bet>0)hap(net>=bet*2?'big':net>0?'win':net<0?'bad':'ok');S.cash+=ret;C.hands++;if(net>=0)C.won+=net;else C.lost-=net;if(net>C.big)C.big=net;stat().casino=(stat().casino||0)+net}
 /* blackjack: dealer stands on 17, blackjack pays 3 to 2, double on any two cards, split pairs up to four hands */
 const bjv=h=>{let t=0,a=0;for(const c of h){t+=c.r===1?11:c.r>10?10:c.r;if(c.r===1)a++}while(t>21&&a){t-=10;a--}return t};
 const bjcv=c=>c.r===1?11:Math.min(10,c.r);
@@ -2743,7 +2760,7 @@ function chStart(kind){const C=cas();if(C.ch||C.caught||banned())return;const h=
  w=Math.max(.07,w);C.ch={kind,w,z:.12+Math.random()*(.76-w),D}}
 function chTiming(){const C=cas(),ch=C.ch;if(!ch||ch.kind==='count')return;const D=ch.D,el=(performance.now()-chT0)%(2*D),pos=el<D?el/D:2-el/D;chResolve(pos>=ch.z&&pos<=ch.z+ch.w)}
 function chAnswer(v){const ch=cas().ch;if(!ch||ch.kind!=='count')return;chResolve(v===ch.ans)}
-function chResolve(ok){const C=cas(),ch=C.ch;delete C.ch;const st=stat();
+function chResolve(ok){const C=cas(),ch=C.ch;delete C.ch;const st=stat();hap(ok?'win':'bad');
  if(ok){st.cheatOK=(st.cheatOK||0)+1;
   if(ch.kind==='count'){C.heat=Math.min(100,heat()+8);if(!cas().shoe)newShoe();C.cnt=cas().shoe.id;toast('You’re counting','You’ll see the count until the dealer shuffles the shoe. Bet big when it runs hot.','good')}
   if(ch.kind==='mark'){C.heat=Math.min(100,heat()+15);pk().marked=1;toast('The deck is marked','You can read every card at this table until you leave.','good')}
@@ -3495,7 +3512,7 @@ function uwJob(id){const U=uw(),j=UJOB.find(x=>x.id===id);if(!U.on||!j||uwRank()
  uwDone(j,Math.random()<uwChance(j))}
 let uwT0=0;
 function uwTap(){const U=uw(),m=U.mg;if(!m)return;const el=(performance.now()-uwT0)%(2*m.D),pos=el<m.D?el/m.D:2-el/m.D;delete U.mg;uwDone(UJOB.find(x=>x.id===m.id),pos>=m.z&&pos<=m.z+m.w)}
-function uwDone(j,ok){const U=uw();U.cd[j.id]=S.day+j.cd;U.jobs=(U.jobs||0)+1;
+function uwDone(j,ok){hap(ok?'win':'bad');const U=uw();U.cd[j.id]=S.day+j.cd;U.jobs=(U.jobs||0)+1;
  if(ok){uwHeatAdd(j.h);uwGain(j.rs);
   if(j.id==='fix'){sbEnsure();const gs=sb().games.filter(g=>g.day>S.day&&!g.fix);if(gs.length){const g=gs[0],side=g.o.A>g.o.B?'A':'B';g.fix=side;toast('The fix is in',`The ${side==='A'?g.a:g.b} will beat the ${side==='A'?g.b:g.a} ${g.day-S.day===1?'tomorrow':`in ${g.day-S.day} days`}. They pay ${amOdds(g.o[side])} at the sportsbook.`,'good');log(`Fixed the ${g.b} at ${g.a} game.`)}return}
   const pay=Math.round(uwDay()*j.d*(.8+Math.random()*.4));U.dirty+=pay;U.earned=(U.earned||0)+pay;toast(`${j.n}: done`,`${fmt(pay)} in dirty money, +${j.rs} respect.`,'good');log(`${j.n}: ${fmt(pay)} in dirty money.`);return}
