@@ -291,11 +291,17 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 @media(prefers-reduced-motion:reduce){.grow{animation:none}.pop{display:none}}
 .savewarn{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,440px);background:#3a1418;color:#ffd9dc;border:1px solid #c0444f;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0008}.savewarn button{margin-left:8px;background:#c0444f;color:#fff;border:0;border-radius:8px;padding:4px 12px;font:inherit;font-weight:700}
 .vsec{grid-column:1/-1;margin-top:8px}.vsec small{grid-column:auto}.vsec>b{display:block;font-size:13px;margin-bottom:2px}
+.wkc,.rvc,.ipoc{grid-column:1/-1;padding:12px 16px}.wkh small,.rvt small,.ipoh small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.wkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.wkr:first-of-type{margin-top:8px}.wkr span{font-size:14px}.wkr .meter{margin-top:6px}.wkr.done span{color:var(--mut)}.wkr em{font-style:normal;color:var(--green);font-weight:700;font-size:13px}
+.rvbar{height:10px;border-radius:6px;background:#e6261f55;overflow:hidden;margin:8px 0 4px}.rvbar i{display:block;height:100%;background:var(--green)}.rvl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)}.rvc.won b{color:var(--green)}.rvc.won small{display:block;color:var(--mut);font-size:13px}
+.yrs{display:grid;gap:6px}.yr{display:grid;grid-template-columns:90px 80px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.yr small{color:var(--mut)}.qb{display:flex;gap:3px;align-items:flex-end;height:28px}.qb i{flex:1;background:var(--green);border-radius:2px;min-height:0}.qb i.now{opacity:.5}.qb i.neg{background:#e6261f}
+.ipos{width:100%;height:46px;margin:8px 0}
+@media(max-width:600px){.yr{grid-template-columns:70px 60px minmax(0,1fr)}.yr small{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <header class="top band">
-  <div><h1>Main Street Mogul</h1><p class="sub"><span id="cityName">Riverside</span> · Day <span id="day">1</span> · <span id="gen">1</span> of 8 cities</p></div>
+  <div><h1>Main Street Mogul</h1><p class="sub"><span id="cityName">Riverside</span> · <span id="day"></span> · <span id="gen">1</span> of 8 cities</p></div>
   <div class="stats">
     <div class="stat"><span>Cash</span><b id="cash">$0</b></div>
     <button class="stat statbtn" id="ppdBtn" aria-label="Profit per day: open the money report"><span>Profit per day <i id="fxCount"></i></span><b id="ppd">$0</b><small>See breakdown</small></button>
@@ -492,7 +498,7 @@ const has=id=>units().some(u=>u.b.id===id);
 const hasTier=t=>units().some(u=>u.b.tier>=t);
 const openCities=()=>CITIES.filter(c=>S.cities[c.id]).map(c=>cityOf(c.id));
 const where=(b,st)=>(st.nm||lc(nmS(b,st)))+(openCities().length>1?' in '+cityOf(st.c).name:'');
-const assets=()=>units().reduce((a,u)=>a+u.st.inv*.5,0)+props().reduce((a,p)=>a+p.val,0)+items().reduce((a,i)=>a+i.val,0)+garages().reduce((a,g)=>a+g.paid*.8,0)+isleValue()+portValue()+metalValue()+cxValue()+myCoinValue()+(S.me.homeVal||0);
+const assets=()=>units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF()+props().reduce((a,p)=>a+p.val,0)+items().reduce((a,i)=>a+i.val,0)+garages().reduce((a,g)=>a+g.paid*.8,0)+isleValue()+portValue()+metalValue()+cxValue()+myCoinValue()+(S.me.homeVal||0);
 const netWorth=()=>S.cash+assets()-S.loan;
 const loanLimit=()=>Math.max(5000,assets()*.6);
 const smartsM=()=>1+(S.me.smarts-50)/250;
@@ -525,12 +531,12 @@ function modsFor(st){const k=ukey(st);let d=1,u=1,c=1,p=1;for(const m of S.mods)
 const PACE=.5;
 function calc(b,st,price=st.price){
  const M=modsFor(st),lv=1.1**(st.lvl-1),unit=b.unit*STARX**stars(st.lvl),k=K(st);
- const dem=k*b.demand*lv*hoodM(st)*(1+.3*st.mkt)*cityM(b.id,st.c)*fameM()*st.q*M.d*price**-1.6;
+ const dem=k*b.demand*lv*hoodM(st)*(1+.3*st.mkt)*cityM(b.id,st.c)*fameM()*st.q*M.d*seasonM(b.id)*PERK.d*cityPerk(st.c)*price**-1.6;
  const cap=k*st.staff*b.cap*(1+.1*(st.lvl-1));
  const sales=Math.min(dem,cap);
  const rev=sales*unit*price*M.u,goods=sales*unit*.35*M.c;
  const fixed=k*(st.staff*b.wage*st.w+b.rent*(cityOf(st.c).rent??1)+st.mkt*.08*b.unit*b.demand*lv)+(st.mgr?mgrCost(b,st):0);
- const pr=(rev-goods)*M.p*smartsM()*moodM()*(S.me.health<25?.85:1)-fixed;
+ const pr=(rev-goods)*M.p*PERK.p*smartsM()*moodM()*(S.me.health<25?.85:1)-fixed;
  const cut=pr>0?pr*(1-PACE):0;
  return{dem,cap,sales,rev:rev-cut,profit:pr-cut,util:sales/cap,lost:Math.max(0,dem-cap)};
 }
@@ -595,6 +601,7 @@ function apply(e){
  if(e.cash)S.cash+=e.cash;
  if(e.mod)S.mods.push({...e.mod,until:S.day+e.mod.days,why:curWhy});
  if(e.lend){S.debts=S.debts||[];S.debts.push({who:e.lend.who,amt:e.lend.amt,back:Math.round(e.lend.amt*(e.lend.rate??1.5)),due:S.day+25+Math.floor(Math.random()*20),ok:Math.random()<(e.lend.ok??.6),contract:e.lend.contract||0})}
+ if(e.fx&&FX[e.fx])FX[e.fx](e.arg);
  if(e.redebt){S.debts=S.debts||[];S.debts.push(e.redebt)}
  if(e.goons)goons(e.goons);
  if(e.b){const [ec,eid]=e.b.split(':'),st=S.cities[ec]?.lots[+eid];if(st){if(e.q)st.q*=e.q;if(e.w)st.w*=e.w;if(e.staff)st.staff=Math.max(1,st.staff+e.staff)}}
@@ -647,8 +654,10 @@ function stepDay(offline){
  for(const {b,st} of units()){
   if(st.mgr){if(S.day%7===0)mgrStaff(b,st);st.price=bestPrice(b,st)}
   st.last=calc(b,st).profit;tot+=st.last}
+ const bz=tot;if(S.ipo){const sh=Math.max(0,bz)*(1-S.ipo.own);tot-=sh;S.ipo.paid=(S.ipo.paid||0)+sh}
  stepIslands(offline);stepMarket(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
  S.cash+=tot;S.lastDay=tot;S.yr+=tot;S.day++;
+ perkRefresh();calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
  if(S.cash<0){S.loan-=S.cash;S.cash=0;if(!offline&&!(S.day-(S.lastShort||-99)<15)){S.lastShort=S.day;log('Losing money. The bank is covering shortfalls with a loan.');toast('You are losing money','Check crews and prices: a business in red costs more than it earns.','bad')}}
  S.mods=S.mods.filter(m=>m.until>S.day);
  S.hist.push(netWorth());if(S.hist.length>180)S.hist.shift();
@@ -1454,8 +1463,8 @@ function itemsPage(){
   const vw=(S.ivw||{})[sub]||(my.length?'mine':'shop'),aff=S.iaff;const tg=`<div class="seg subnav ivw"><button data-ivw="mine" aria-pressed="${vw==='mine'}">Yours · ${my.length}</button><button data-ivw="shop" aria-pressed="${vw==='shop'}">${sub==='car'||sub==='movie'?'Showroom':'For sale'} · ${sh.items.length}</button>${vw==='shop'?`<button data-iaff aria-pressed="${!!aff}">Only what I can afford</button>`:''}</div>`;
   body=`<p class="hint">${sh.note}</p>${tg}${vw==='mine'?(my.length?`<div class="igrid">${my.map(own).join('')}</div>`:`<p class="hint">You don’t own any yet. <button class="linkbtn" data-ivw="shop">Browse what’s for sale</button></p>`):(()=>{const[vis,hn,nx]=shopCut(sh.items,r=>r[2]);return showroom({...sh,items:aff?vis.filter(r=>r[2]<=S.cash):vis},sub,r=>{const[k,n,price,art,col,joy,fame]=r,noRoom=sh.garage&&gu>=gc;const oc=my.filter(it=>it.key===k).length;
    return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/YEAR)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})+lockTease(hn,nx,'items')})()}`}
- else body=`<p class="hint">Collectibles gain value every year. Complete a set for a fame and happiness bonus. Retro cars need garage space.</p>`+COLL.map(set=>{const have=set.items.filter(r=>mine.some(it=>it.cat==='col'&&it.set===set.id&&it.key===r[0])).length,done=S.sets?.[set.id];
-  return`<section class="set"><div class="seth"><h3>${set.name}</h3><span class="${done?'pos':''}">${have} of ${set.items.length}${done?' · complete!':' · complete the set for +5 fame'}</span></div><div class="igrid small">${set.items.map(r=>{const[k,n,price,col]=r,it=mine.find(x=>x.cat==='col'&&x.set===set.id&&x.key===k),noRoom=set.garage&&gu>=gc;
+ else body=`<p class="hint">Collectibles gain value every year. Own every piece in a set for a permanent bonus while you keep them. Retro cars need garage space.</p>`+COLL.map(set=>{const have=set.items.filter(r=>mine.some(it=>it.cat==='col'&&it.set===set.id&&it.key===r[0])).length,done=S.sets?.[set.id];
+  return`<section class="set"><div class="seth"><h3>${set.name}</h3><span class="${PERK.sets.includes(set.id)?'pos':''}">${have} of ${set.items.length} · ${PERK.sets.includes(set.id)?'Bonus active: ':'Set bonus: '}${SETB[set.id]?SETB[set.id][2]:'+5 fame'}</span></div><div class="igrid small">${set.items.map(r=>{const[k,n,price,col]=r,it=mine.find(x=>x.cat==='col'&&x.set===set.id&&x.key===k),noRoom=set.garage&&gu>=gc;
    return`<article class="icard${it?' own':''}"><div class="pic">${itemArt(set.icon,col)}</div><div class="pb"><h3>${n}</h3>${it?`<p class="meta">Worth <b>${fmt(it.val)}</b> · paid ${fmt(it.paid)}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div>`:`${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="col|${set.id}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>Buy for ${fmt(price)}</button></div>`}</div></article>`}).join('')}</div></section>`}).join('');
  return`<div class="sh"><h2>Items</h2><p>Cars, aircraft, boats and collections. Buy what you love: they add happiness and fame, and collectibles grow in value.</p></div>${nav}${stats}${body}`;
 }
@@ -1577,12 +1586,13 @@ function islandsHTML(){
 }
 /* ---------- properties sub-tabs, garages and islands input ---------- */
 function renderProps(){
- const PS=[['homes','Homes'],['garages','Garages','items'],['islands','Islands','islands']].filter(x=>!x[2]||ul(x[2]));if(!PS.some(x=>x[0]===S.psub))S.psub='homes';
+ const PS=[['homes','Homes'],['garages','Garages','items'],['islands','Islands','islands'],['giving','Giving','giving']].filter(x=>!x[2]||ul(x[2]));if(!PS.some(x=>x[0]===S.psub))S.psub='homes';
  const sub=S.psub||'homes',nav=`<div class="seg subnav">${(PS.length>1?PS:[]).map(([k,l])=>`<button data-psub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
- $('#props').innerHTML=`<div class="sh"><h2>Properties</h2></div>${nav}`+(sub==='garages'?garagesHTML():sub==='islands'?islandsHTML():homesHTML());
+ $('#props').innerHTML=`<div class="sh"><h2>Properties</h2></div>${nav}`+(sub==='garages'?garagesHTML():sub==='islands'?islandsHTML():sub==='giving'?givingHTML():homesHTML());
 }
 document.getElementById('props').addEventListener('click',e=>{
  const t=e.target.closest('button,[data-plot-i]');if(!t||t.disabled)return;const m=S.me,ds=t.dataset;
+ if(givingClick(ds)){renderAll();return}
  const keep=ds.gsell||t.hasAttribute('data-isle-demo');if(!keep&&(typeof isell==='number'&&isell<0||String(isell).startsWith('d')))isell=null;
  if(t.hasAttribute("data-goto-res")){S.page="items";S.isub="home";renderAll();scrollTo({top:0});return}
  if(t.hasAttribute("data-goto-vault2")){S.page="inv";S.vsub="vault";renderAll();scrollTo({top:0});return}
@@ -1655,7 +1665,7 @@ document.getElementById('props').addEventListener('click',e=>{
  if(t.dataset.pbuy){const k=t.dataset.pbuy,cid=S.view,d=pdef(k,cid),price=pprice(k,cid);if(S.cash<price)return;
   S.cash-=price;const p={id:cid+':'+k,c:cid,key:k,val:price,paid:price,done:[]};props().push(p);m.fame=clamp(m.fame+(d.fame||0));
   const first=!S.me.liveIn;if(first){m.liveIn=p.id;m.happy=clamp(m.happy+d.joy)}
-  log(`Bought a ${lc(d.name)} in ${cityOf(cid).name} for ${fmt(price)}.`);S.hvw='mine';toast(first?'Your first home!':'Property bought',first?`You moved into the ${lc(d.name)}. +${d.joy} happiness.`:`The ${lc(d.name)} is rented out for ${fmt(prent(p))} a day. Move in any time.`,'good')}
+  log(`Bought a ${lc(d.name)} in ${cityOf(cid).name} for ${fmt(price)}.`);toast(first?'Your first home!':'Property bought',first?`You moved into the ${lc(d.name)}. +${d.joy} happiness.`:`The ${lc(d.name)} is rented out for ${fmt(prent(p))} a day. Move in any time.`,'good')}
  else if(t.dataset.reno){const[id,rid]=t.dataset.reno.split('|'),p=props().find(x=>x.id===id),r=p&&pdef(p.key,p.c).renos.find(x=>x[0]===rid);if(!r||p.done.includes(rid))return;const cost=r[2]*pf(p.c);if(S.cash<cost)return;
   S.cash-=cost;p.val+=r[3]*pf(p.c);p.done.push(rid);if(id===m.liveIn)m.happy=clamp(m.happy+2);log(`Renovated: ${lc(r[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Renovation done',`${r[1]}: the property is now worth ${fmt(p.val)}.`,'good')}
  else if(t.dataset.movein){const p=props().find(x=>x.id===t.dataset.movein);if(!p)return;m.liveIn=p.id;m.happy=clamp(m.happy+Math.max(1,comfort(p)-2));log(`Moved into the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`);toast('You moved',`Home is now the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`,'good')}
@@ -1697,7 +1707,7 @@ let sellLot=null,pickLot=0;
 function renderBiz(){
  const L=lots(),open=L.filter(Boolean),empty=L.length-open.length,c=city();
  {const rd=mrgReady().length,ownM=units().filter(u=>u.b.merged).length;var mb=!ul('mergers')?'':`<article class="card mban${rd?' hot':''}"><div><b>Mergers${rd?` · ${rd} ready`:''}</b><small>${rd?'Combine businesses into one bigger company that earns more and frees up lots.':`Combine businesses into bigger companies, like a factory, shipping and construction company into a space agency.${ownM?` You own ${ownM}.`:''}`}</small></div><button class="btn${rd?'':' ghost'}" data-a="mergers">${rd?'See mergers':'Browse mergers'}</button></article>`}
- $('#biz').innerHTML=mb+open.map(card).join('')+(empty?`<article class="card lotcard"><div class="ch"><span class="sw" style="background:#8d8a86"></span><h3>${empty} empty lot${empty>1?'s':''} for sale</h3></div><p class="meta">Choose from ${catalog().length} kinds of business in ${c.name}. Run what you like: there is no set path. Fill every lot in a neighborhood to revive it.</p><button class="btn" data-a="open">Open a business</button></article>`:'');
+ $('#biz').innerHTML=bizExtras()+mb+open.map(card).join('')+(empty?`<article class="card lotcard"><div class="ch"><span class="sw" style="background:#8d8a86"></span><h3>${empty} empty lot${empty>1?'s':''} for sale</h3></div><p class="meta">Choose from ${catalog().length} kinds of business in ${c.name}. Run what you like: there is no set path. Fill every lot in a neighborhood to revive it.</p><button class="btn" data-a="open">Open a business</button></article>`:'');
  const nx=CITIES.find(x=>x.max>c.max);
  $('#later').innerHTML=nx?`${TIERN[c.max+1]} businesses unlock in <b>${cityOf(nx.id).name}</b>.`:'';
 }
@@ -1762,11 +1772,11 @@ function expand(cid){
 function viewCity(cid){if(!S.cities[cid])return;S.view=cid;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 function renderLog(){$('#log').innerHTML=S.log.map(l=>`<li><span>Age ${l.d}</span>${esc(l.t)}</li>`).join('')||'<li>Nothing yet.</li>'}
 let sig='';
-function renderAll(){bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
+function renderAll(){perkRefresh();bellSync();if(S.me)applyUnlocks();pageSync();renderTabs();renderBiz();renderLife();renderDec();renderGoals();renderLegacy();renderLog();street();sig=sigOf();update()}
 const sigOf=()=>{const m=S.me;return[S.event?.day,Object.keys(S.goals).length,S.view,openCities().length,S.log.length&&S.log[0].t,units().length,S.cash>=(CITIES.find(c=>!S.cities[c.id])?.fee??Infinity),m.age,Object.values(S.cities).map(c=>(c.hood||[]).join('')).join(),Math.round(m.health),Math.round(m.happy),Math.round(m.smarts),Math.round(m.fame)].join('|')};
 function update(){
  document.documentElement.style.setProperty('--fav',favCol());
- $('#cash').textContent=fmt(S.cash);$('#day').textContent=S.day;$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
+ $('#cash').textContent=fmt(S.cash);$('#day').textContent=calTxt();$('#cityName').textContent=city().name;$('#gen').textContent=openCities().length;
  const p=$('#ppd');p.textContent=(S.lastDay>=0?'+':'')+fmt(S.lastDay);p.className=S.lastDay>=0?'pos':'neg';
  $('#nw').textContent=fmt(netWorth());saving();renderHoods();renderSnd();for(const b of document.querySelectorAll('#props [data-cost],#items [data-cost]'))b.disabled=S.cash<+b.dataset.cost||b.dataset.block==='1';{const n=activeFx().length+(S.debts||[]).length;$('#fxCount').textContent=n?`· ${n} active`:''}if(S.page==='props'&&S.psub==='islands'&&islands().length&&S.day%3===0&&S.day!==lastIsleDraw){lastIsleDraw=S.day;renderProps()}
  if(S.page==="inv"&&!invHold&&S.day!==lastInvDraw)renderInv();
@@ -1799,6 +1809,7 @@ $('#biz').addEventListener('click',e=>{
  const t=e.target.closest('[data-a]');if(!t||t.disabled)return;
  if(t.dataset.a==='open'){openPicker();return}
  if(t.dataset.a==='mergers'){openMergers();return}
+ if(t.dataset.a.startsWith('x:claim:')){claimC(+t.dataset.a.slice(8));renderAll();return}
  const c=e.target.closest('[data-lot]'),st=c&&lots()[+c.dataset.lot];if(!st)return;
  const b=BY[st.id],a=t.dataset.a;if(a!=='sell')sellLot=null;
  if(a==="rename"){openRename(st.c,st.lot);return}
@@ -1912,14 +1923,14 @@ function issues(b,st,r){
  return o;
 }
 function incomeRows(){
- const rows=openCities().map(c=>[`Businesses in ${c.name}`,cityProfit(c.id)]);
+ const rows=openCities().map(c=>[`Businesses in ${c.name}`,cityProfit(c.id)]);if(S.ipo)rows.push(['Paid to shareholders',-Math.max(0,bizDay())*(1-S.ipo.own)]);
  const rent=rentTotal(),isl=isleIncome(),upk=upkeepTotal(),int=S.loan*rate();
  if(rent)rows.push(['Rent from your properties',rent]);if(isl)rows.push(['Your islands',isl]);{const dv=divDay(),hc=homeCostTotal();if(dv)rows.push(["Stock dividends",dv]);{const sk=stakeDay();if(sk)rows.push(["Crypto staking",sk])}if(hc)rows.push(["Home staff and security",-hc])}if(upk)rows.push(['Upkeep for planes and boats',-upk]);if(int)rows.push(['Interest on your bank loan',-int]);
  return rows;
 }
 function worthParts(){
  const byCat=c=>items().filter(i=>i.cat===c).reduce((a,i)=>a+i.val,0);
- return[['Cash',S.cash,'#00a05a'],['Businesses (sale value)',units().reduce((a,u)=>a+u.st.inv*.5,0),'#0a5cff'],['Homes and properties',props().reduce((a,p)=>a+p.val,0)+(S.me.homeVal||0),'#ff7a1a'],
+ return[['Cash',S.cash,'#00a05a'],[S.ipo?'Your stake in your businesses':'Businesses (sale value)',units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF(),'#0a5cff'],['Homes and properties',props().reduce((a,p)=>a+p.val,0)+(S.me.homeVal||0),'#ff7a1a'],
   ['Islands',isleValue(),'#00a3a3'],["Cars",byCat("car")+byCat("movie"),'#e6261f'],['Aircraft',byCat('air'),'#7b4dff'],['Boats',byCat('boat'),'#3a86ff'],['Collections',byCat('col'),'#ffb400'],["Stocks",portValue(),"#9b8cff"],["Crypto",cxValue()+myCoinValue(),"#f7931a"],["Gold, silver and diamonds",metalValue(),"#d4a017"],['Garages',garages().reduce((a,g)=>a+g.paid*.8,0),'#8a5a3b']];
 }
 const sgn=v=>(v<0?'−':'+')+fmt(Math.abs(v));
@@ -1953,6 +1964,7 @@ function renderMe(){
  <div class="wbar" role="img" aria-label="Net worth by type">${pos.map(p=>`<i style="width:${p[1]/gross*100}%;background:${p[2]}" title="${p[0]}"></i>`).join('')}</div>
  <div class="rep">${parts.filter(p=>p[1]>0).map(p=>`<div class="kv"><span><i class="dot" style="background:${p[2]}"></i>${p[0]}</span><b>${fmt(p[1])} <small>${p[1]/gross<.01?"<1":Math.round(p[1]/gross*100)}%</small></b></div>`).join('')}${S.loan?`<div class="kv"><span>Bank loan</span><b class="neg">−${fmt(S.loan)}</b></div>`:''}<div class="kv tot"><span>Net worth</span><b>${fmt(nw)}</b></div></div>
  </div></div>
+ ${yearsHTML()}
  ${achSummary()}
  ${ul('rich')?richHTML():''}
  <div class="seth" style="margin-top:22px"><h3>Every business</h3><span>${bad?`${bad} of ${units().length} could do better`:'All running well'}</span></div>
@@ -2064,7 +2076,7 @@ let invHold=false,lastInvDraw=-1,isel=null;
 function invPage(){
  const VS=[['stocks','Stock market'],['crypto','Crypto'],['vault','Vaults']].filter(x=>ul(x[0]));if(!VS.some(x=>x[0]===S.vsub))S.vsub='stocks';
  const sub=S.vsub||'stocks',nav=`<div class="seg subnav">${(VS.length>1?VS:[]).map(([k,l])=>`<button data-vsub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
- return nav+(sub==='vault'?vaultHTML():sub==='crypto'?cryptoHTML():stocksHTML());
+ return nav+(sub==='vault'?vaultHTML():sub==='crypto'?cryptoHTML():ipoHTML()+stocksHTML());
 }
 function stocksHTML(){
  const M=mkt(),P=port(),pv=portValue(),basis=Object.values(P).reduce((a,h)=>a+h.c,0),today=Object.keys(P).reduce((a,tk)=>a+P[tk].n*(M.q[tk].p-M.q[tk].o),0),ix=M.idx,ixc=chg(ix[ix.length-1],ix[ix.length-2]);
@@ -2108,6 +2120,7 @@ function renderInv(){lastInvDraw=S.day;$('#inv').innerHTML=invPage()}
 $('#inv').addEventListener('pointerdown',()=>{invHold=true});addEventListener('pointerup',()=>{setTimeout(()=>{invHold=false},250)});
 $('#inv').addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
+ if(ipoClick(d)){renderAll();return}
  if(d.vsub){S.vsub=d.vsub;renderInv();return}
  if(d.sfilt){S.sfilt=d.sfilt;renderInv();return}
  if(d.ssort){S.ssort=d.ssort;renderInv();return}
@@ -2383,9 +2396,9 @@ function stepRich(offline){
  const L=rich();for(const p of L)p.w=Math.round(p.w*Math.exp(gauss()*.005+.0004));L.sort((a,b)=>b.w-a.w);
  const rk=myRank(),sm=stat();if(rk&&(!sm.rbest||rk<sm.rbest)){const first=!sm.rbest;sm.rbest=rk;if(!offline&&(first||rk===1||rk<=10||rk%25===0))toast(first?'You made the Forbz Rich 200!':`#${rk} on the Forbz Rich 200`,first?`You debut at #${rk}. The richest people in the world now know your name.`:rk===1?'You are the richest person in the world.':`Your best rank yet. Next up: ${L[rk-2]?L[rk-2].n:'nobody'}.`,'good')}
 }
-const myRank=()=>{const L=rich(),nw=netWorth();if(nw<L[L.length-1].w)return 0;return L.filter(p=>p.w>nw).length+1};
+const myRank=()=>{const L=richL(),nw=netWorth();if(nw<L[L.length-1].w)return 0;return L.filter(p=>p.w>nw).length+1};
 function richHTML(){
- const L=rich(),nw=netWorth(),rk=myRank(),cut=L[L.length-1].w,me=`${esc(S.me.first)} ${esc(S.me.last)}`;
+ const L=richL(),nw=netWorth(),rk=myRank(),cut=L[L.length-1].w,me=`${esc(S.me.first)} ${esc(S.me.last)}`;
  const rows=[];let put=false;L.forEach((p,i)=>{if(rk&&!put&&i===rk-1){rows.push(`<div class="rr me"><span>#${rk}</span><b>${me} (you)</b><small>Main Street Mogul</small><em>${fmt(nw)}</em></div>`);put=true}rows.push(`<div class="rr"><span>#${i+1+(put?1:0)}</span><b>${p.n}</b><small>${p.s}</small><em>${fmt(p.w)}</em></div>`)});
  const above=rk>1?L[rk-2]:null;
  return`<div class="seth" style="margin-top:22px"><h3>Forbz Rich 200</h3><span>${rk?`You are #${rk}${above?` · ${fmt(above.w-nw)} behind ${above.n}`:' · the richest person alive'}`:`Not on the list yet · ${fmt(cut-nw)} to go`}</span></div>
@@ -2396,19 +2409,23 @@ function richHTML(){
 // [id, net worth needed, name shown, what it does, page to badge]
 const UNL=[
  ['profile',500,'Profile','Your stats, every business at a glance and your net worth breakdown.','me'],
+ ['contracts',2000,'Weekly contracts','Three new goals every week. Finish them for cash rewards.',null],
  ['bank',1000,'The bank','Borrow money to grow faster, and see the money report.',null],
  ['hoods',3000,'Neighborhoods','Fill every lot in a neighborhood to revive it for bonus customers.',null],
  ['homes',10000,'Properties: homes','Buy a home to live in or rent out.','props'],
  ['items',10000,'Items: cars and boats','Buy cars, boats and garages to keep them in.','items'],
  ['cities',25000,'World expansion','Open your businesses in new, bigger cities.',null],
+ ['rival',25000,'A rival tycoon','Someone wants your cities. Grow faster to drive them out.',null],
  ['stocks',50000,'Investing: stock market','Buy shares in 50 companies and earn dividends.','inv'],
  ['air',50000,'Items: aircraft','Planes and helicopters.','items'],
  ['col',100000,'Items: collections','Collectibles that grow in value. Complete sets for bonuses.','items'],
+ ['giving',250000,'Properties: giving','Fund city projects or start your own foundation.','props'],
  ['crypto',250000,'Investing: crypto','Trade parody coins, stake them, or launch your own.','inv'],
  ['movie',1e6,'Items: movie cars','Famous cars from the movies.','items'],
  ['islands',5e6,'Properties: islands','Buy a private island and build a town on it.','props'],
  ['vault',5e6,'Investing: vaults','Store gold, silver and diamonds in your mansion.','inv'],
  ['mergers',2.5e7,'Mergers','Combine businesses into bigger companies.',null],
+ ['ipo',5e8,'Go public','Sell part of your company on the stock market.','inv'],
  ['rich',1e9,'Forbz Rich 200','See where you rank among the richest people alive.','me']
 ];
 const UBY=Object.fromEntries(UNL.map(u=>[u[0],u]));
@@ -2519,6 +2536,193 @@ function openAch(f){
  dlg.hidden=false;
 }
 document.getElementById('box').addEventListener('click',e=>{const t=e.target.closest('[data-achf]');if(t){const y=box.scrollTop;openAch(t.dataset.achf);box.scrollTop=y}});
+/* ---------- calendar: seasons, quarters, year-by-year ---------- */
+const QDAYS=YEAR/4;
+// [name, icon, demand by business, holiday: [name, first day, last day, boost, business ids or null for all, blurb]]
+const SEAS=[
+ {n:'Spring',ic:'🌱',m:{lawn:1.3,dogs:1.15,realty:1.15,beauty:1.1,gym:1.15,repair:1.1},hol:['Spring Festival',4,7,1.15,null,'Crowds are out: +15% customers everywhere.']},
+ {n:'Summer',ic:'☀️',m:{lemon:1.3,icecream:1.4,boats:1.25,cruise:1.2,park:1.25,film:1.1,coffee:.9},hol:['Summer Break',3,9,1.25,['park','cinema','icecream','film','cruise','lemon','boats','esports','stream','sports'],'School’s out: +25% customers at fun and food spots.']},
+ {n:'Fall',ic:'🍂',m:{books:1.2,clothing:1.15,sneakers:1.15,sports:1.2,cars:1.1,icecream:.8,lemon:.8,boats:.85},hol:['Black Friday',8,10,1.4,['clothing','sneakers','mall','beauty','books','cars','ev','music','auction'],'Shoppers everywhere: +40% customers at stores.']},
+ {n:'Winter',ic:'❄️',m:{coffee:1.25,bake:1.2,mall:1.2,cinema:1.2,stream:1.2,esports:1.15,diner:1.1,lemon:.7,icecream:.65,lawn:.5,boats:.75,cruise:.9},hol:['Holiday Season',5,11,1.3,['mall','clothing','sneakers','bake','coffee','books','beauty','auction','cinema','music'],'Holiday shopping: +30% customers at stores and cafés.']}];
+const cal=(d=S.day)=>{const i=Math.max(0,d-1);return{y:Math.floor(i/YEAR)+1,q:Math.floor(i%YEAR/QDAYS),dq:i%QDAYS+1}};
+const holNow=()=>{const c=cal(),h=SEAS[c.q].hol;return c.dq>=h[1]&&c.dq<=h[2]?h:null};
+function seasonM(id){const c=cal(),s=SEAS[c.q];let m=s.m[id]??1;const h=s.hol;if(c.dq>=h[1]&&c.dq<=h[2]&&(!h[4]||h[4].includes(id)))m*=h[3];return m}
+const calTxt=()=>{const c=cal(),h=holNow();return`${SEAS[c.q].ic} ${SEAS[c.q].n} · Year ${c.y}${h?` · 🎉 ${h[0]}`:''}`};
+function calTick(tot,bizTot,offline){
+ S.qp=(S.qp||0)+tot;S.qb=(S.qb||0)+bizTot;
+ const c=cal();
+ if(c.dq===1&&S.day>1){const pc=cal(S.day-1),L=S.qlog||(S.qlog=[]),prev=L[L.length-1];
+  L.push({y:pc.y,q:pc.q,p:S.qp,b:S.qb,nw:netWorth()});if(L.length>240)L.shift();
+  if(!offline){const ch=prev&&prev.p>0?Math.round((S.qp/prev.p-1)*100):null;toast(`${SEAS[pc.q].n} report · Year ${pc.y}`,`Q${pc.q+1} profit ${fmt(S.qp)}${ch===null?'':ch>=0?`, up ${ch}%`:`, down ${-ch}%`}. ${SEAS[c.q].ic} ${SEAS[c.q].n} begins.`,'good')}
+  ipoQuarter(prev,L[L.length-1],offline);fdnQuarter(offline);S.qp=0;S.qb=0}
+ const h=SEAS[c.q].hol;if(c.dq===h[1]&&!offline)toast(`🎉 ${h[0]}`,h[5],'good');
+}
+function yearsHTML(){
+ const L=(S.qlog||[]).slice(),c=cal();L.push({y:c.y,q:c.q,p:S.qp||0,nw:netWorth(),now:1});
+ const Y={};for(const r of L)(Y[r.y]=Y[r.y]||[]).push(r);
+ const ys=Object.keys(Y).map(Number).sort((a,b)=>b-a).slice(0,12);if(!ys.length)return'';
+ return`<h3 class="tierh" style="margin-top:22px">Year by year</h3><p class="hint">Each year has four seasons of ${QDAYS} days: spring (Q1), summer (Q2), fall (Q3) and winter (Q4).</p><div class="yrs">${ys.map(y=>{const qs=[0,1,2,3].map(q=>Y[y].find(r=>r.q===q)),mx=Math.max(1,...qs.map(r=>r?Math.abs(r.p):0)),tot=qs.reduce((a,r)=>a+(r?r.p:0),0),last=Y[y][Y[y].length-1];
+  return`<div class="yr"><b>Year ${y}${y===c.y?' <small>so far</small>':''}</b><div class="qb">${qs.map((r,q)=>`<i title="${SEAS[q].n}: ${r?fmt(r.p):'—'}" class="${r&&r.now?'now':''}${r&&r.p<0?' neg':''}" style="height:${r?Math.max(4,Math.abs(r.p)/mx*100):0}%"></i>`).join('')}</div><span class="${tot<0?'neg':'pos'}">${sgn(tot)}</span><small>Net worth ${fmt(last.nw)}</small></div>`}).join('')}</div>`;
+}
+
+/* ---------- permanent perks: set bonuses, city projects, rival wins ---------- */
+// set bonus: [kind, amount, label] kind p = profit, d = customers
+const SETB={coins:['p',.03,'+3% profit everywhere'],stamps:['d',.03,'+3% customers everywhere'],paint:['d',.05,'+5% customers everywhere'],figs:['p',.04,'+4% profit everywhere'],gems:['p',.06,'+6% profit everywhere'],jewelry:['d',.06,'+6% customers everywhere'],retro:['d',.08,'+8% customers everywhere'],unique:['p',.1,'+10% profit everywhere']};
+const setOwned=set=>set.items.every(r=>items().some(x=>x.cat==='col'&&x.set===set.id&&x.key===r[0]));
+let PERK={p:1,d:1,sets:[]};
+function perkRefresh(){let p=1,d=1;const sets=[];for(const set of COLL){const b=SETB[set.id];if(b&&setOwned(set)){sets.push(set.id);if(b[0]==='p')p+=b[1];else d+=b[1]}}
+ if(S.fdn&&S.fdn.mode==='good'&&S.fdn.given>0)d+=.02;PERK={p,d,sets}}
+const PROJ=[['school','Build a school',2e5,.04,{fame:3,happy:2},'+4% customers in this city · +3 fame'],['hospital','Fund a hospital wing',5e5,.05,{fame:4,happy:4},'+5% customers in this city · +4 fame · +4 happiness'],['park','Build a public park',1e5,.03,{fame:2,happy:5},'+3% customers in this city · +5 happiness']];
+const projCost=(pj,cid)=>pj[2]*cityOf(cid).K;
+function cityPerk(cid){let m=1;const P=S.proj&&S.proj[cid];if(P)for(const id of P){const pj=PROJ.find(x=>x[0]===id);if(pj)m+=pj[3]}if(S.rv&&S.rv.won&&S.rv.won[cid])m+=.05;return m}
+
+/* ---------- weekly contracts (real-world week, resets Monday) ---------- */
+const wkKey=(o=0)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+o*7);return d.toISOString().slice(0,10)};
+const ppdNow=()=>Math.max(20,S.lastDay||0);
+const CTYPES={
+ earn:{ok:()=>1,mk:()=>({goal:Math.round(ppdNow()*30),base:stat().earned}),now:c=>stat().earned-c.base,t:c=>`Earn ${fmt(c.goal)} in profit`},
+ ups:{ok:()=>units().length>0,mk:()=>({goal:10+5*Math.floor(Math.random()*5),base:stat().ups}),now:c=>stat().ups-c.base,t:c=>`Upgrade your businesses ${c.goal} times`},
+ open:{ok:()=>units().length<openCities().length*LOTS,mk:()=>({goal:2,base:stat().opened}),now:c=>stat().opened-c.base,t:c=>`Open ${c.goal} new businesses`},
+ dec:{ok:()=>1,mk:()=>({goal:3,base:stat().dec}),now:c=>stat().dec-c.base,t:c=>`Make ${c.goal} decisions`},
+ nw:{ok:()=>1,mk:()=>({goal:Math.round(Math.max(1000,netWorth())*1.25),base:0}),now:()=>netWorth(),t:c=>`Reach ${fmt(c.goal)} net worth`},
+ col:{ok:()=>ul('col'),mk:()=>({goal:2,base:items().filter(i=>i.cat==='col').length}),now:c=>items().filter(i=>i.cat==='col').length-c.base,t:c=>`Buy ${c.goal} collectibles`},
+ give:{ok:()=>!!S.fdn||ul('giving'),mk:()=>({goal:Math.round(ppdNow()*5),base:stat().given||0}),now:c=>(stat().given||0)-c.base,t:c=>`Give ${fmt(c.goal)} to charity or city projects`}};
+function ensureWeek(){
+ if(!ul('contracts'))return;const k=wkKey(),W=S.wk;if(W&&W.k===k)return;
+ let streak=0;if(W){const full=W.list.every(c=>c.claimed);streak=full&&W.k===wkKey(-1)?(W.streak||0):0}
+ const pool=Object.keys(CTYPES).filter(t=>CTYPES[t].ok()),list=[];
+ while(list.length<3&&pool.length){const t=pool.splice(Math.floor(Math.random()*pool.length),1)[0];list.push({t,...CTYPES[t].mk(),rw:Math.round(ppdNow()*(8+Math.random()*6)),claimed:0})}
+ S.wk={k,list,streak,bonus:0};
+}
+const cRw=c=>Math.max(c.rw,Math.round(ppdNow()*8));
+const cProg=c=>Math.max(0,Math.min(1,CTYPES[c.t].now(c)/c.goal));
+function claimC(i){const W=S.wk,c=W&&W.list[i];if(!c||c.claimed||cProg(c)<1)return;const mult=1+.1*Math.min(10,W.streak||0),r=Math.round(cRw(c)*mult);
+ c.claimed=1;S.cash+=r;stat().contracts=(stat().contracts||0)+1;log(`Contract done: ${CTYPES[c.t].t(c)}. +${fmt(r)}.`);
+ if(W.list.every(x=>x.claimed)){W.streak=(W.streak||0)+1;W.bonus=1;S.mods.push({b:'*',d:1.1,days:12,until:S.day+12,why:'All weekly contracts done: +10% customers'});toast('All contracts done!',`+${fmt(r)}, and +10% customers for a season’s worth of days. Streak: ${W.streak} week${W.streak>1?'s':''}.`,'good')}
+ else toast('Contract complete',`+${fmt(r)}${mult>1?` (streak bonus ×${mult.toFixed(1)})`:''}.`,'good')}
+function contractsHTML(){
+ if(!ul('contracts'))return'';ensureWeek();const W=S.wk;if(!W)return'';const all=W.list.every(c=>c.claimed),mult=1+.1*Math.min(10,W.streak||0);
+ const days=Math.ceil((new Date(wkKey(1))-Date.now())/864e5);
+ return`<article class="card wkc"><div class="wkh"><b>This week’s contracts</b><small>${all?'All done. ':''}New ones in ${days} day${days===1?'':'s'}${W.streak?` · 🔥 ${W.streak}-week streak (rewards ×${mult.toFixed(1)})`:''}</small></div>${all?'':W.list.map((c,i)=>{const pr=cProg(c),done=pr>=1;return`<div class="wkr${c.claimed?' done':''}"><div><span>${c.claimed?'✓ ':''}${CTYPES[c.t].t(c)}</span><div class="meter"><i style="width:${pr*100}%"></i></div></div>${c.claimed?'<em>Done</em>':`<button class="btn${done?'':' ghost'}" data-a="x:claim:${i}" ${done?'':'disabled'}>${done?'Claim ':''}${fmt(Math.round(cRw(c)*mult))}</button>`}</div>`}).join('')}</article>`;
+}
+
+/* ---------- giving: city projects and your own foundation ---------- */
+function givingHTML(){
+ const F=S.fdn,cs=openCities(),cash=S.cash;
+ const proj=cs.map(c=>{const done=(S.proj&&S.proj[c.id])||[];return`<section class="set"><div class="seth"><h3>${c.name}</h3><span class="pos">${done.length?`+${Math.round((cityPerk(c.id)-1)*100)}% customers here`:''}</span></div><div class="renos">${PROJ.map(pj=>{const on=done.includes(pj[0]),cost=projCost(pj,c.id);return`<button class="reno${on?' on':''}" data-gproj="${c.id}|${pj[0]}" data-cost="${on?0:cost}" ${on||cash<cost?'disabled':''}>${pj[1]}${on?' ✓':''}<small>${on?'Built · ':fmt(cost)+' · '}${pj[5]}</small></button>`}).join('')}</div></section>`}).join('');
+ const amts=[.01,.05,.1].map(f=>Math.max(1000,Math.round(cash*f)));
+ let fd;
+ if(!F)fd=`<p class="hint">Start your own foundation. Every donation is a tax write-off: 30% of it comes back to you. How you run it is up to you.</p><div class="renos"><button class="reno" data-gstart="good" data-cost="50000" ${cash<5e4?'disabled':''}>Start it and run it honestly<small>$50.0k · Donations really help people · +fame and happiness every season · +2% customers from goodwill · no risk</small></button><button class="reno" data-gstart="shady" data-cost="50000" ${cash<5e4?'disabled':''}>Start a “non-profit”<small>$50.0k · Same write-offs and charity galas for fame, but you can quietly pay yourself the donations. Auditors may come knocking.</small></button></div>`;
+ else fd=`<div class="pstats"><div><span>${esc(F.name)}</span><b>${F.mode==='good'?'Run honestly':'A “non-profit”'}</b></div><div><span>In the fund</span><b>${fmt(F.bal)}</b></div><div><span>Given in total</span><b>${fmt(F.given)}</b></div><div><span>${F.mode==='good'?'People helped':'Paid to yourself'}</span><b>${F.mode==='good'?num(F.helped):fmt(F.taken)}</b></div></div>
+  <div class="trade"><span>Donate</span>${amts.map(a=>`<button class="btn" data-gdon="${a}" ${cash<a?'disabled':''}>${fmt(a)}<small>${fmt(a*.3)} back as a write-off</small></button>`).join('')}</div>
+  ${F.mode==='shady'?`<div class="trade"><span>Fund</span><button class="btn ghost" data-gtake ${F.bal<1?'disabled':''}>Pay yourself ${fmt(F.bal)}<small>“Consulting fees”</small></button><button class="btn ghost" data-gmode="good">Clean it up<small>Run it honestly from now on</small></button></div><p class="hint">Audit risk this season: <b class="${fdnRisk()>.2?'neg':''}">${Math.round(fdnRisk()*100)}%</b>. Getting caught means big fines, a scandal and losing the foundation. Risk fades the longer you stay clean.</p>`:
+  `<div class="trade"><span>Fund</span><button class="btn ghost" data-gmode="shady">Turn it into a “non-profit”<small>Start paying yourself from the fund</small></button></div><p class="hint">The fund spends about 3% a day on programs. Each season it earns you fame and happiness based on how much it gave.</p>`}`;
+ return`<div class="sh"><h2>Giving</h2><p>Fund projects that make your cities better, or start your own foundation.</p></div><h3 class="tierh">City projects</h3><p class="hint">Each project gives a permanent customer boost to every business in that city.</p>${proj}<h3 class="tierh" style="margin-top:22px">Your foundation</h3>${fd}`;
+}
+const fdnRisk=()=>{const F=S.fdn;if(!F||!F.heat)return 0;return Math.min(.6,.04+F.heat/Math.max(1,F.given)*.5)};
+function givingClick(ds){
+ const m=S.me;
+ if(ds.gproj){const[cid,id]=ds.gproj.split('|'),pj=PROJ.find(x=>x[0]===id),cost=projCost(pj,cid);S.proj=S.proj||{};const L=S.proj[cid]||(S.proj[cid]=[]);if(L.includes(id)||S.cash<cost)return 1;S.cash-=cost;L.push(id);stat().given=(stat().given||0)+cost;for(const k in pj[4])m[k]=clamp(m[k]+pj[4][k]);log(`${pj[1]} in ${cityOf(cid).name} for ${fmt(cost)}.`);toast('Thank you!',`${pj[1].replace(/^(Build|Fund) an? /,'')} in ${cityOf(cid).name}: ${pj[5]}.`,'good');return 1}
+ if(ds.gstart){if(S.cash<5e4||S.fdn)return 1;S.cash-=5e4;S.fdn={name:`${m.last||m.first} Family Foundation`,mode:ds.gstart,bal:0,given:0,helped:0,taken:0,heat:0,qs:0};log(`Started the ${S.fdn.name}.`);toast('Foundation started',ds.gstart==='good'?'Donate to it to help people and earn write-offs.':'Donations are write-offs, and nobody’s checking where the money goes. Yet.','good');return 1}
+ const F=S.fdn;if(!F)return 0;
+ if(ds.gdon){const a=+ds.gdon;if(S.cash<a)return 1;S.cash-=a;F.bal+=a;F.given+=a;stat().given=(stat().given||0)+a;const w=a*.3;S.cash+=w;log(`Donated ${fmt(a)} to the ${F.name}.`);toast('Donation made',`${fmt(a)} to your foundation. ${fmt(w)} came back as a tax write-off.`,'good');return 1}
+ if(ds.gtake!=null){const v=F.bal;if(v<1)return 1;F.bal=0;F.taken+=v;F.heat+=v;S.cash+=v;log(`Paid yourself ${fmt(v)} from the ${F.name}.`);toast('Consulting fees paid',`${fmt(v)} moved from the foundation to you.`,'bad');return 1}
+ if(ds.gmode){F.mode=ds.gmode;toast(F.mode==='good'?'Foundation cleaned up':'A “non-profit” now',F.mode==='good'?'It helps people from now on. Past payouts can still be audited for a while.':'You can pay yourself from the fund now.','good');return 1}
+ return 0;
+}
+function fdnDay(){const F=S.fdn;if(!F||F.mode!=='good'||F.bal<1)return;const sp=F.bal*.03;F.bal-=sp;F.qs+=sp;F.helped+=sp/400}
+function fdnQuarter(offline){const F=S.fdn;if(!F)return;const m=S.me;
+ if(F.qs>0){const g=Math.max(1,Math.min(6,Math.round(Math.log10(F.qs/ppdNow()+1)*3)));m.fame=clamp(m.fame+g);m.happy=clamp(m.happy+Math.ceil(g/2));if(!offline)toast(`${F.name}`,`It gave ${fmt(F.qs)} this season and helped ${num(F.qs/400)} people. +${g} fame.`,'good');F.qs=0}
+ if(F.mode==='shady'&&F.given>0){m.fame=clamp(m.fame+2)}
+ if(F.heat>0){if(Math.random()<fdnRisk()){const fine=Math.round(F.heat*2);S.cash-=fine;m.fame=clamp(m.fame-15);m.happy=clamp(m.happy-10);S.mods.push({b:'*',d:.8,days:45,until:S.day+45,why:'Scandal: charity fraud'});stat().fraud=1;log(`Auditors caught the ${F.name}. Paid ${fmt(fine)} in fines.`);toast('Charity fraud exposed',`Auditors found the payouts. ${fmt(fine)} in fines, −15 fame, and −20% customers for 45 days. The foundation is shut down.`,'bad');S.fdn=null}
+  else F.heat*=.75}
+}
+
+/* ---------- rival tycoon ---------- */
+const RVN=['Chad Vanderbuck','Blaine Moneypenny','Victoria Sterling-Gold','Rex Hardcastle','Sloane Whitmore','Duke Pryce-Ellington','Tiffany Goldcrest','Brock Kensington'];
+function ensureRival(){if(!ul('rival')||S.rv)return;const n=pick(RVN.filter(x=>!(S.me.first+' '+S.me.last).includes(x.split(' ')[0])));S.rv={n,nw:Math.max(5e4,netWorth()*1.3),won:{},next:S.day+20+Math.floor(Math.random()*15)};toast(`A rival appears: ${n}`,`${n.split(' ')[0]} wants to own every city you’re in. Grow faster to drive them out of each one.`,'bad');log(`${n} became your rival.`)}
+const myBiz=()=>units().reduce((a,u)=>a+u.st.inv*.5,0);
+const cityVal=cid=>{const c=S.cities[cid];return c?c.lots.reduce((a,s)=>a+(s?s.inv*.5:0),0):0};
+function rvShare(cid){const R=S.rv;if(!R)return 0;const oc=openCities(),sk=oc.reduce((a,c)=>a+c.K,0)||1,rv=(R.pw||0)*cityOf(cid).K/sk,me=cityVal(cid);return me/(me+rv||1)}
+function rivalDay(offline){ensureRival();const R=S.rv;if(!R)return;
+ R.nw+=(Math.max(netWorth()*1.15,R.nw)-R.nw)*.01+R.nw*.0015;R.pw=R.pw||myBiz()*1.1;R.pw+=(Math.max(myBiz()*1.1,R.pw)-R.pw)*.01+R.pw*.001;
+ for(const c of openCities())if(!R.won[c.id]&&cityVal(c.id)>0&&rvShare(c.id)>=.67){R.won[c.id]=1;R.nw*=.9;R.pw*=.85;stat().rwins=(stat().rwins||0)+1;log(`You drove ${R.n} out of ${c.name}.`);if(!offline)toast(`🏆 You own ${c.name}`,`${R.n} pulled out of ${c.name}. +5% customers there for good.`,'good')}
+ if(!offline&&!S.event&&S.day>=R.next){R.next=S.day+30+Math.floor(Math.random()*25);rivalEvent()}
+}
+function rivalEvent(){const R=S.rv,f=R.n.split(' ')[0],us=units().filter(u=>!R.won[u.st.c]&&!u.b.merged);if(!us.length)return;const {b,st}=pick(us),w=where(b,st),r=calc(b,st),k=ukey(st);
+ const E=[
+  ()=>({t:`${R.n} opened a rival ${/^[A-Z]{2}/.test(b.stages[0])?b.stages[0]:lc(b.stages[0])} next to your ${w}`,x:`${f} is undercutting your prices. Do nothing and you lose customers for a while.`,o:[
+   {l:'Out-advertise them',n:'Keep your customers',c:Math.max(500,Math.round(r.rev*6)),e:{cash:-Math.max(500,Math.round(r.rev*6)),mod:{b:k,d:1.05,days:30},msg:`Your ads beat ${f}’s new store.`}},
+   {l:'Start a price war',n:'15% less per sale for 30 days',e:{mod:{b:k,u:.85,days:30},msg:`You started a price war with ${f}.`}},
+   {l:'Ignore them',n:'−20% customers there for 30 days',e:{mod:{b:k,d:.8,days:30},msg:`${f}’s store took some of your customers.`}}]}),
+  ()=>st.mgr?({t:`${R.n} is poaching the manager of your ${w}`,x:`${f} offered them double pay.`,o:[
+   {l:'Match the offer',n:'Keep your manager',c:Math.round(mgrCost(b,st)*30),e:{cash:-Math.round(mgrCost(b,st)*30),msg:'Your manager stayed.'}},
+   {l:'Poach one of theirs back',n:'Costs more · +10% customers there for 30 days',c:Math.round(mgrCost(b,st)*60),e:{cash:-Math.round(mgrCost(b,st)*60),mod:{b:k,d:1.1,days:30},st:{happy:2},msg:`You stole one of ${f}’s best managers.`}},
+   {l:'Let them go',n:'Lose this manager',e:{fx:'nomgr',arg:k,msg:`Your manager left for ${f}.`}}]}):null,
+  ()=>({t:`${R.n} is spreading rumors about you`,x:`${f} told a gossip site you cut corners.`,o:[
+   {l:'Sue for defamation',n:`Legal fees ${fmt(Math.max(1000,Math.round(ppdNow()*3)))} · 60% chance you win damages and fame`,c:Math.max(1000,Math.round(ppdNow()*3)),e:{cash:-Math.max(1000,Math.round(ppdNow()*3)),roll:[.6,{cash:Math.round(ppdNow()*6),st:{fame:4},msg:`You won a defamation case against ${f}.`},{st:{fame:-3},msg:`You lost the defamation case against ${f}.`}]}},
+   {l:'Run a PR campaign',n:'No damage',c:Math.max(500,Math.round(ppdNow()*2)),e:{cash:-Math.max(500,Math.round(ppdNow()*2)),msg:'Your PR team buried the rumors.'}},
+   {l:'Ignore it',n:'−4 fame · −10% customers everywhere for 20 days',e:{st:{fame:-4},mod:{b:'*',d:.9,days:20},msg:`${f}’s rumors hurt your reputation.`}}]}),
+  ()=>({t:`${R.n} wants to buy your ${w}`,x:`${f} offers ${fmt(st.inv*1.2)}, more than it’s worth to anyone else.`,o:[
+   {l:'Sell it to them',n:`+${fmt(st.inv*1.2)} · they gain ground in this city`,e:{fx:'rvsell',arg:k,msg:`You sold your ${w} to ${f}.`}},
+   {l:'Refuse',n:'+2 happiness',e:{st:{happy:2},msg:`You told ${f} it’s not for sale.`}}]})];
+ const ev=pick(E)()||E[0]();S.event={id:'rival',day:S.day,...ev};S.event.left=EVSEC;alertEvent();
+}
+const FX={
+ nomgr:k=>{const u=units().find(u=>ukey(u.st)===k);if(u)u.st.mgr=false},
+ rvsell:k=>{const u=units().find(u=>ukey(u.st)===k);if(!u)return;const v=u.st.inv*1.2;S.cash+=v;S.mods=S.mods.filter(m=>m.b!==k);S.cities[u.st.c].lots[u.st.lot]=null;stat().sold++;if(S.rv){S.rv.nw+=v;S.rv.pw=(S.rv.pw||0)+u.st.inv*.5}}
+};
+function rivalHTML(cid){const R=S.rv;if(!R||!ul('rival'))return'';const c=cityOf(cid),f=R.n.split(' ')[0];
+ if(R.won[cid])return`<article class="card rvc won"><b>🏆 You drove ${esc(R.n)} out of ${c.name}</b><small>+5% customers here for good.</small></article>`;
+ const sh=rvShare(cid);return`<article class="card rvc"><div class="rvt"><b>Rivalry in ${c.name}</b><small>Reach 67% of the market to drive ${f} out (+5% customers here)</small></div><div class="rvbar"><i style="width:${sh*100}%"></i></div><div class="rvl"><span>You ${Math.round(sh*100)}%</span><span>${esc(R.n)} ${Math.round(100-sh*100)}% · worth ${fmt(R.nw)}</span></div></article>`}
+const richL=()=>{const L=rich();return S.rv?[...L,{n:S.rv.n,w:S.rv.nw,s:'Your rival'}].sort((a,b)=>b.w-a.w).slice(0,200):L};
+
+/* ---------- take your company public ---------- */
+const bizDay=()=>units().reduce((a,u)=>a+(u.st.last||0),0);
+const coName=()=>`${S.me.last||S.me.first} Holdings`,coTk=()=>((S.me.last||S.me.first).replace(/[^A-Za-z]/g,'').slice(0,4)||'MOGL').toUpperCase();
+const ipoVal=()=>Math.max(0,bizDay())*YEAR*6+units().reduce((a,u)=>a+u.st.inv*.5,0);
+const mcap=()=>S.ipo?ipoVal()*S.ipo.sent:ipoVal();
+const ownF=()=>S.ipo?S.ipo.own:1;
+function ipoDay(){const I=S.ipo;if(!I)return;I.sent=Math.max(.4,Math.min(2.2,I.sent*(1+(Math.random()-.5)*.03)+(1-I.sent)*.01));I.h.push(Math.round(mcap()));if(I.h.length>60)I.h.shift()}
+function ipoQuarter(prev,cur,offline){const I=S.ipo;if(!I||!prev||!prev.b)return;const g=cur.b/prev.b-1;I.sent=Math.max(.4,Math.min(2.2,I.sent*(1+Math.max(-.3,Math.min(.3,g*.6))+(Math.random()-.5)*.06)));
+ if(g<-.05){I.miss=(I.miss||0)+1;if(!offline)toast(`${I.tk} missed earnings`,`Business profit fell ${Math.round(-g*100)}% this quarter. The share price dropped.`,'bad');
+  if(I.miss>=2&&I.own<.5&&!S.event&&!offline){I.miss=0;const bb=Math.round(mcap()*.1*1.05);S.event={id:'activist',day:S.day,t:'Activist shareholders want a say',x:`Two bad quarters in a row. Big investors in ${I.tk} are demanding changes, and you don’t own a majority.`,o:[
+   {l:'Buy back 10% of the shares',n:'Regain control and calm them down',c:bb,e:{cash:-bb,fx:'ipoown',arg:.1,msg:'You bought back shares to quiet the activists.'}},
+   {l:'Cut costs like they want',n:'−6 happiness · +5% profit for 45 days',e:{st:{happy:-6},mod:{b:'*',p:1.05,days:45},msg:'You made the cuts the shareholders wanted.'}},
+   {l:'Fight them',n:'50% chance they back off · otherwise −15% share price and −5 fame',e:{roll:[.5,{msg:'The activists backed down.'},{fx:'ipohit',st:{fame:-5},msg:'The activists went public with their complaints.'}]}}]};S.event.left=EVSEC;alertEvent()}}
+ else if(g>.05){I.miss=0;if(!offline)toast(`${I.tk} beat earnings`,`Business profit grew ${Math.round(g*100)}% this quarter. The share price jumped.`,'good')}}
+FX.ipoown=f=>{if(S.ipo)S.ipo.own=Math.min(1,S.ipo.own+f)};FX.ipohit=()=>{if(S.ipo)S.ipo.sent*=.85};
+function ipoHTML(){if(!ul('ipo'))return'';const I=S.ipo,V=mcap();
+ if(!I)return`<article class="card ipoc"><div class="ipoh"><b>Take ${esc(coName())} public</b><small>Your businesses are worth about <b>${fmt(V)}</b> to investors. Sell part of the company on the stock market for a big pile of cash. In return, shareholders get their share of your business profits from then on, and they’ll expect growth every quarter.</small></div><div class="trade"><span>Sell</span>${[.1,.25,.4].map(f=>`<button class="btn" data-ipo="${f}">${Math.round(f*100)}%<small>+${fmt(V*f*.95)}</small></button>`).join('')}</div></article>`;
+ const h=I.h,ch=h.length>1?h[h.length-1]/h[0]-1:0,mn=Math.min(...h),mx=Math.max(...h),pts=h.map((v,i)=>`${(i/(Math.max(1,h.length-1))*100).toFixed(1)},${(30-(v-mn)/((mx-mn)||1)*28).toFixed(1)}`).join(' ');
+ return`<article class="card ipoc"><div class="ipoh"><b>${esc(I.name)} <span class="hint">${I.tk}</span></b><small>Public since year ${I.y} · you own <b>${Math.round(I.own*100)}%</b>${I.own<.5?' · <b class="neg">no majority: activists can push you around</b>':''}</small></div>
+ <div class="pstats"><div><span>Company value</span><b>${fmt(V)}</b></div><div><span>Your stake</span><b>${fmt(V*I.own)}</b></div><div><span>Last ${h.length} days</span><b class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</b></div><div><span>Paid to shareholders</span><b>${fmt(I.paid||0)}</b></div></div>
+ <svg class="ipos" viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${ch>=0?'var(--green)':'#e6261f'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+ <div class="trade"><span>Shares</span><button class="btn ghost" data-ipos="1" ${I.own<=.25?'disabled':''}>Sell 5%<small>+${fmt(V*.05*.97)}</small></button><button class="btn ghost" data-ipob="1" ${I.own>=1||S.cash<V*.05*1.03?'disabled':''}>Buy back 5%<small>${fmt(V*.05*1.03)}</small></button><button class="btn ghost" data-ipop="1" ${S.cash<V*(1-I.own)*1.2?'disabled':''}>Take it private<small>${fmt(V*(1-I.own)*1.2)}</small></button></div></article>`}
+function ipoClick(d){
+ if(d.ipo){if(S.ipo)return 1;const f=+d.ipo,V=ipoVal(),got=V*f*.95;S.ipo={name:coName(),tk:coTk(),own:1-f,sent:1,h:[Math.round(V)],y:cal().y,paid:0,miss:0};S.cash+=got;S.me.fame=clamp(S.me.fame+8);stat().ipo=1;log(`${coName()} went public as ${coTk()}. Raised ${fmt(got)}.`);toast(`🔔 ${coTk()} is live!`,`You rang the opening bell and raised ${fmt(got)}. +8 fame.`,'good');return 1}
+ const I=S.ipo;if(!I)return 0;const V=mcap();
+ if(d.ipos){if(I.own<=.25)return 1;I.own=Math.max(.2,I.own-.05);S.cash+=V*.05*.97;I.sent*=.98;toast('Shares sold',`+${fmt(V*.05*.97)}. You own ${Math.round(I.own*100)}% now.`,'good');return 1}
+ if(d.ipob){const c=V*.05*1.03;if(S.cash<c)return 1;S.cash-=c;I.own=Math.min(1,I.own+.05);I.sent*=1.02;toast('Shares bought back',`You own ${Math.round(I.own*100)}% now.`,'good');return 1}
+ if(d.ipop){const c=V*(1-I.own)*1.2;if(S.cash<c)return 1;S.cash-=c;log(`Took ${I.name} private for ${fmt(c)}.`);toast('Private again',`You bought out every shareholder for ${fmt(c)}. All the profit is yours again.`,'good');S.ipo=null;return 1}
+ return 0;
+}
+
+/* ---------- business page cards ---------- */
+function bizExtras(){return contractsHTML()+rivalHTML(S.view)}
+ACH.push(
+ ['year1','Full circle','Play through all four seasons','b','Fame',()=>[(S.qlog||[]).length,4]],
+ ['ctr10','Contractor','Complete 10 weekly contracts','s','Business',()=>[stat().contracts||0,10]],
+ ['streak4','On a roll','Finish every contract 4 weeks in a row','g','Business',()=>[S.wk?.streak||0,4]],
+ ['set1','Completionist','Own a full collection set','s','Lifestyle',()=>[PERK.sets.length,1]],
+ ['setall','Curator','Own every collection set at once','p','Lifestyle',()=>[PERK.sets.length,COLL.length]],
+ ['proj3','Pillar of the community','Fund 3 city projects','s','Fame',()=>[Object.values(S.proj||{}).reduce((a,l)=>a+l.length,0),3]],
+ ['give1m','Philanthropist','Give $1M through your foundation','g','Fame',()=>[S.fdn?.given||0,1e6]],
+ ['fraud','“Non-profit”','Get caught running a fake charity','b','Fame',()=>[stat().fraud?1:0,1]],
+ ['rival1','Turf war','Drive your rival out of a city','s','Cities',()=>[stat().rwins||0,1]],
+ ['rivalall','Undisputed','Drive your rival out of 5 cities','p','Cities',()=>[stat().rwins||0,5]],
+ ['ipo','Ring the bell','Take your company public','g','Investing',()=>[stat().ipo?1:0,1]]);
+
 /* ---------- loop and saving ---------- */
 /* ---------- characters: up to 3 separate saves ---------- */
 const SLOTS=3,slotKey=i=>i===0?'msm-save-v3':'msm-save-v3-s'+(i+1),metaKey=i=>'msm-meta-'+(i+1);
