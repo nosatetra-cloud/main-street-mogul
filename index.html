@@ -600,9 +600,11 @@ const K=st=>st.k??cityOf(st.c).K/TIERD[BY[st.id].tier];
 const ukey=st=>st.c+':'+st.lot;
 const wageM=()=>1;
 const rate=()=>.0015;
-/* Each upgrade level costs UPG times the last. Higher = slower snowball in the mid and late game. */
-const UPG=1.22;
-const upCost=(b,st)=>b.up*K(st)*UPG**(st.lvl-1);
+/* Upgrade costs: each level costs UPG times the last up to level UPGL, then UPG2 times the last after that.
+   Gentle through the first 100 levels, steep past the 4-star mark. */
+const UPG=1.15,UPG2=1.2,UPGL=100;
+const upMul=l=>l<UPGL-1?UPG**l:UPG**(UPGL-1)*UPG2**(l-UPGL+1);
+const upCost=(b,st)=>b.up*K(st)*upMul(st.lvl-1);
 const hireCost=(b,st)=>b.wage*10*K(st);
 const mgrCost=(b,st)=>b.wage*4*K(st);
 const effK=(b,cid)=>cityOf(cid).K/TIERD[b.tier];
@@ -2036,8 +2038,9 @@ function card(st){
  </article>`;
 }
 const an=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
-const upSum=(b,st,n)=>upCost(b,st)*(UPG**n-1)/(UPG-1);
-const upMaxN=(b,st)=>Math.max(0,Math.min(500,Math.floor(Math.log(1+S.cash*(UPG-1)/upCost(b,st))/Math.log(UPG))));
+const upGs=(a,g,n)=>n<=0?0:a*(g**n-1)/(g-1);
+const upSum=(b,st,n)=>{const l0=st.lvl-1,n1=Math.max(0,Math.min(n,UPGL-1-l0));return b.up*K(st)*(upGs(upMul(l0),UPG,n1)+upGs(upMul(l0+n1),UPG2,n-n1))};
+const upMaxN=(b,st)=>{let lo=0,hi=500;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(upSum(b,st,m)<=S.cash)lo=m;else hi=m-1}return lo};
 function doUp(b,st,n){
  if(n<1)return;const cost=upSum(b,st,n);if(S.cash<cost*.9999)return;
  const s0=stage(st),r0=stars(st.lvl),before=calc(b,st).profit;
