@@ -116,6 +116,7 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 @media(prefers-reduced-motion:reduce){.pc{animation:none}}
 .res{font-weight:800;font-size:17px;text-align:center;background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;color:#fff;margin:4px 0}.res.pos{color:#7dffb5}.res.neg{color:#ff9aa8}
 .acts.big .btn{min-height:52px;font-size:17px}
+.bjhands{display:flex;gap:10px 14px;flex-wrap:wrap;justify-content:center}.bjh{padding:6px 4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;transition:box-shadow .2s,opacity .2s}.bjh.cur{box-shadow:0 0 0 2px #ffd66b;background:rgba(0,0,0,.18)}.bjh.won{box-shadow:0 0 0 2px #7dffb5}.bjh.lost{opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}
 .chip{--c:#e6261f;width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:12px;background:radial-gradient(circle,var(--c) 0 52%,#fff 53% 58%,var(--c) 59%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.0),0 0 0 3px var(--c),0 3px 6px rgba(0,0,0,.3);background-image:radial-gradient(circle,var(--c) 0 50%,transparent 51%),repeating-conic-gradient(#fff 0 12deg,var(--c) 12deg 45deg);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .chip[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #ffd66b,0 6px 12px rgba(0,0,0,.35)}
@@ -2458,7 +2459,7 @@ const cas=()=>S.cas||(S.cas={st:{won:0,lost:0,big:0,hands:0}});
 const SUITS=['♠','♥','♦','♣'],RANKS=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const newCard=()=>({r:1+Math.floor(Math.random()*13),s:Math.floor(Math.random()*4)});
 const deck52=()=>{const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
-const cardHTML=(c,down,i=0)=>down||!c?`<span class="pc back" style="--i:${i}"></span>`:`<span class="pc${c.s===1||c.s===2?' red':''}" data-k="${c.r}-${c.s}" style="--i:${i}"><b>${RANKS[c.r]}<small>${SUITS[c.s]}</small></b><i${c.r>10?' class="face"':''}>${c.r>10?['♞','♛','♚'][c.r-11]:SUITS[c.s]}</i><b class="flip">${RANKS[c.r]}<small>${SUITS[c.s]}</small></b></span>`;
+const cardHTML=(c,down,i=0)=>down||!c?`<span class="pc back" data-k="b${i}" style="--i:${i}"></span>`:`<span class="pc${c.s===1||c.s===2?' red':''}" data-k="${c.r}-${c.s}" style="--i:${i}"><b>${RANKS[c.r]}<small>${SUITS[c.s]}</small></b><i${c.r>10?' class="face"':''}>${c.r>10?['♞','♛','♚'][c.r-11]:SUITS[c.s]}</i><b class="flip">${RANKS[c.r]}<small>${SUITS[c.s]}</small></b></span>`;
 function chipVals(){const v=[];for(let k=1;k<16;k++)for(const m of[1,5]){const x=m*10**k;if(x<=S.cash)v.push(x)}return v.slice(-6)}
 function betNow(){const v=chipVals();if(!v.length)return 0;if(!S.cb||S.cb>S.cash)S.cb=v[0];return S.cb}
 const chipLbl=x=>{for(const[v,u]of[[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(x>=v)return'$'+(+(x/v).toFixed(1))+u;return'$'+Math.round(x)};
@@ -2466,23 +2467,37 @@ const CHIPC=['#e6261f','#2f7bff','#2bd38a','#14161a','#9b5cff','#ffb400'];
 function chipsHTML(){const v=chipVals(),b=betNow();if(!v.length)return'<p class="hint">You need at least $10 to play.</p>';
  return`<div class="chips"><span>Bet</span>${v.map((x,i)=>`<button class="chip" style="--c:${CHIPC[i%6]}" data-chip="${x}" aria-pressed="${b===x}">${chipLbl(x)}</button>`).join('')}</div>`}
 function casPay(bet,ret){const C=cas().st,net=ret-bet;S.cash+=ret;C.hands++;if(net>=0)C.won+=net;else C.lost-=net;if(net>C.big)C.big=net;stat().casino=(stat().casino||0)+net}
-/* blackjack: dealer stands on 17, blackjack pays 3 to 2, double on your first two cards */
+/* blackjack: dealer stands on 17, blackjack pays 3 to 2, double on any two cards, split pairs up to four hands */
 const bjv=h=>{let t=0,a=0;for(const c of h){t+=c.r===1?11:c.r>10?10:c.r;if(c.r===1)a++}while(t>21&&a){t-=10;a--}return t};
-function bjEnd(B,ret,msg,good){B.done=true;B.msg=msg;B.ret=ret;B.good=good;casPay(B.bet,ret)}
-function bjDeal(){const b=betNow();if(!b||S.cash<b)return;S.cash-=b;const B=cas().bj={bet:b,p:[newCard(),newCard()],d:[newCard(),newCard()],done:false};
- const pb=bjv(B.p)===21,db=bjv(B.d)===21;
- if(pb&&db)bjEnd(B,b,'You both have blackjack. Push, your bet comes back.',0);else if(pb){bjEnd(B,b*2.5,`Blackjack! You win ${fmt(b*1.5)}.`,1);stat().bjnat=1}else if(db)bjEnd(B,0,'The dealer has blackjack.',-1)}
-function bjHit(){const B=cas().bj;if(!B||B.done)return;B.p.push(newCard());const v=bjv(B.p);if(v>21)bjEnd(B,0,`Bust with ${v}.`,-1);else if(v===21)bjStand()}
-function bjDouble(){const B=cas().bj;if(!B||B.done||B.p.length!==2||S.cash<B.bet)return;S.cash-=B.bet;B.bet*=2;B.p.push(newCard());const v=bjv(B.p);if(v>21)bjEnd(B,0,`Doubled down and bust with ${v}.`,-1);else bjStand()}
-function bjStand(){const B=cas().bj;if(!B||B.done)return;while(bjv(B.d)<17)B.d.push(newCard());const p=bjv(B.p),d=bjv(B.d);
- if(d>21)bjEnd(B,B.bet*2,`The dealer busts with ${d}. You win ${fmt(B.bet)}!`,1);else if(p>d)bjEnd(B,B.bet*2,`Your ${p} beats the dealer’s ${d}. You win ${fmt(B.bet)}!`,1);else if(p===d)bjEnd(B,B.bet,`Push at ${p}. Your bet comes back.`,0);else bjEnd(B,0,`The dealer’s ${d} beats your ${p}.`,-1)}
-function bjHTML(){const B=cas().bj,live=B&&!B.done;
+const bjcv=c=>c.r===1?11:Math.min(10,c.r);
+function bjS(){const B=cas().bj;if(B&&B.p&&!B.hs){B.hs=[{c:B.p,bet:B.bet,st:B.done?'stand':''}];B.cur=0;delete B.p}return B}
+const bjH=()=>{const B=bjS();return B&&!B.done?B.hs[B.cur]:null};
+function bjEnd(B,bet,ret,msg,good){B.done=true;B.msg=msg;B.ret=ret;B.good=good;casPay(bet,ret)}
+function bjDeal(){const b=betNow();if(!b||S.cash<b)return;S.cash-=b;const B=cas().bj={hs:[{c:[newCard(),newCard()],bet:b,st:''}],cur:0,d:[newCard(),newCard()],done:false};
+ const pb=bjv(B.hs[0].c)===21,db=bjv(B.d)===21;
+ if(pb&&db)bjEnd(B,b,b,'You both have blackjack. Push, your bet comes back.',0);else if(pb){bjEnd(B,b,b*2.5,`Blackjack! You win ${fmt(b*1.5)}.`,1);stat().bjnat=1}else if(db)bjEnd(B,b,0,'The dealer has blackjack.',-1)}
+function bjCanSplit(){const B=bjS(),H=bjH();return!!H&&H.c.length===2&&bjcv(H.c[0])===bjcv(H.c[1])&&B.hs.length<4&&!H.sa&&S.cash>=H.bet}
+function bjNext(){const B=bjS();while(B.cur<B.hs.length){const H=B.hs[B.cur];if(!H.st&&!H.sa&&bjv(H.c)<21)return;if(!H.st)H.st=bjv(H.c)>21?'bust':'stand';B.cur++}bjFinish()}
+function bjHit(){const H=bjH();if(!H||H.sa)return;H.c.push(newCard());if(bjv(H.c)>21)H.st='bust';bjNext()}
+function bjStand(){const H=bjH();if(!H)return;H.st='stand';bjNext()}
+function bjDouble(){const H=bjH();if(!H||H.c.length!==2||H.sa||S.cash<H.bet)return;S.cash-=H.bet;H.bet*=2;H.dbl=1;H.c.push(newCard());H.st=bjv(H.c)>21?'bust':'stand';bjNext()}
+function bjSplit(){if(!bjCanSplit())return;const B=bjS(),H=bjH(),aces=H.c[0].r===1;S.cash-=H.bet;
+ const a={c:[H.c[0],newCard()],bet:H.bet,st:'',sa:aces},b={c:[H.c[1],newCard()],bet:H.bet,st:'',sa:aces};B.hs.splice(B.cur,1,a,b);bjNext()}
+function bjFinish(){const B=bjS(),live=B.hs.some(h=>h.st!=='bust');if(live)while(bjv(B.d)<17)B.d.push(newCard());const d=bjv(B.d);let bet=0,ret=0;
+ const res=B.hs.map(h=>{const p=bjv(h.c);bet+=h.bet;let r=0,t;if(h.st==='bust'){t=`bust with ${p}`}else if(d>21||p>d){r=h.bet*2;t=`${p} wins ${fmt(h.bet)}`}else if(p===d){r=h.bet;t=`${p} pushes`}else t=`${p} loses`;h.ret=r;ret+=r;return t});
+ const net=ret-bet,good=net>0?1:net<0?-1:0;
+ if(B.hs.length===1){const h=B.hs[0],p=bjv(h.c),dd=h.dbl?'Doubled down: ':'';
+  bjEnd(B,bet,ret,h.st==='bust'?`${dd}Bust with ${p}.`:d>21?`${dd}The dealer busts with ${d}. You win ${fmt(h.bet)}!`:p>d?`${dd}Your ${p} beats the dealer’s ${d}. You win ${fmt(h.bet)}!`:p===d?`Push at ${p}. Your bet comes back.`:`${dd}The dealer’s ${d} beats your ${p}.`,good)}
+ else bjEnd(B,bet,ret,`${live?`Dealer ${d>21?'busts with '+d:'has '+d}. `:''}${res.map((t,i)=>`Hand ${i+1}: ${t}`).join(' · ')}. ${net>0?`You’re up ${fmt(net)}.`:net<0?`You’re down ${fmt(-net)}.`:'You break even.'}`,good)}
+function bjHTML(){const B=bjS(),live=B&&!B.done,H=bjH();
  const hand=(h,hide)=>`<div class="hand">${h.map((c,i)=>cardHTML(c,hide&&i===1,i)).join('')}</div>`;
+ const many=B&&B.hs.length>1;
+ const you=B?`<div class="bjhands">${B.hs.map((h,i)=>`<div class="bjh${many&&live&&i===B.cur?' cur':''}${B.done&&many?h.ret>h.bet?' won':h.ret<h.bet?' lost':'':''}">${hand(h.c)}<div class="tline">${many?`Hand ${i+1} · `:'You · '}<b>${bjv(h.c)}</b> · ${fmt(h.bet)}${h.st==='bust'?' · bust':h.dbl?' · doubled':''}</div></div>`).join('')}</div>`:'<div class="hand"></div><div class="tline">You</div>';
  return`<div class="felt"><div class="tline">Dealer${B?` · <b>${live?(B.d[0].r===1?'A':Math.min(10,B.d[0].r))+' showing':bjv(B.d)}</b>`:''}</div>${B?hand(B.d,live):'<div class="hand"><span class="pc back"></span><span class="pc back"></span></div>'}
- <div class="tmid">Blackjack pays 3 to 2 · Dealer stands on 17</div>
- ${B?hand(B.p):'<div class="hand"></div>'}<div class="tline">You${B?` · <b>${bjv(B.p)}</b> · bet ${fmt(B.bet)}`:''}</div>
+ <div class="tmid">Blackjack pays 3 to 2 · Dealer stands on 17 · Split pairs up to 4 hands</div>
+ ${you}
  ${B&&B.done?`<p class="res ${B.good>0?'pos':B.good<0?'neg':''}">${B.msg}</p>`:''}</div>
- ${live?`<div class="acts big"><button class="btn" data-bj="hit">Hit</button><button class="btn" data-bj="stand">Stand</button>${B.p.length===2?`<button class="btn ghost" data-bj="double" ${S.cash<B.bet?'disabled':''}>Double · ${fmt(B.bet)}</button>`:''}</div>`:`${chipsHTML()}<div class="acts big"><button class="btn" data-bj="deal" ${betNow()?'':'disabled'}>Deal · ${fmt(betNow())}</button></div>`}`}
+ ${live?`<div class="acts big"><button class="btn" data-bj="hit">Hit</button><button class="btn" data-bj="stand">Stand</button>${H.c.length===2&&!H.sa?`<button class="btn ghost" data-bj="double" ${S.cash<H.bet?'disabled':''}>Double · ${fmt(H.bet)}</button>`:''}${bjCanSplit()?`<button class="btn ghost" data-bj="split">Split · ${fmt(H.bet)}</button>`:''}</div>`:`${chipsHTML()}<div class="acts big"><button class="btn" data-bj="deal" ${betNow()?'':'disabled'}>Deal · ${fmt(betNow())}</button></div>`}`}
 /* poker: Texas Hold'em at a table of house regulars, with buy-ins from $1K to $100B */
 const PKT=[
  {n:'Starter table',bi:1e3,room:0},{n:'Main floor',bi:1e4,room:0},{n:'Big stack table',bi:1e5,room:0},{n:'Million-dollar table',bi:1e6,room:0},
@@ -2657,7 +2672,7 @@ function renderCas(){lastCasDraw=S.day;const el=$('#casino');if(!el)return;const
 $('#casino').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(d.csub){S.csub=d.csub;renderCas();return}
  if(d.chip){S.cb=+d.chip}
- else if(d.bj){({deal:bjDeal,hit:bjHit,stand:bjStand,double:bjDouble})[d.bj]()}
+ else if(d.bj){({deal:bjDeal,hit:bjHit,stand:bjStand,double:bjDouble,split:bjSplit})[d.bj]()}
  else if(d.pks!=null)pkSit(+d.pks);else if(d.pkm)pkMove(d.pkm);else if(t.hasAttribute('data-pkd'))pkDeal();else if(t.hasAttribute('data-pkr'))pkRebuy();else if(t.hasAttribute('data-pkl'))pkLeave();
  else if(d.rl)rlPlace(d.rl);else if(t.hasAttribute('data-rlspin'))rlSpin();else if(t.hasAttribute('data-rlclear'))rlClear();
  else if(d.sb){const[g,p]=d.sb.split('|');sbBet(+g,p)}
