@@ -367,7 +367,9 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const OFFMAX=2*3600,OFFDAYS=120;
-const DAYSEC=7.5,YEAR=48,STAR=10,STARX=1.6,MAXR=4;
+// RY: yearly money rates (rent, dividends, upkeep, price drift) are spread over 48 days, which keeps the economy's balance.
+// The calendar itself is real: 365 days, 366 in leap years (see cal()).
+const DAYSEC=7.5,RY=48,STAR=10,STARX=1.6,MAXR=4;
 const BASE=[
  {id:'lemon',stages:['Lemonade stand','Juice cart','Juice bar','Smoothie chain'],cost:0,unit:2,demand:55,cap:34,wage:16,rent:7,up:60,col:'#ffb400',what:'cups'},
  {id:'truck',stages:['Taco truck','Taco stand','Taqueria','Taco chain'],cost:4000,unit:4,demand:52,cap:33,wage:31,rent:13,up:1000,col:'#e6261f',what:'tacos'},
@@ -538,7 +540,7 @@ function makeMe(first,last,bg,extra={}){
 }
 const favCol=()=>LOOK.fav[S.me?.look?.fav??5];
 function fresh(k={}){
- const s={v:6,cash:50,day:1,speed:1,view:'river',cities:{river:cityLots()},loan:0,mods:[],event:null,nextEv:50,hist:[],log:[],goals:{},lastDay:0,yr:0,prevYr:0,seen:Date.now(),me:null,nextBday:1+YEAR};
+ const s={v:6,cash:50,day:1,speed:1,view:'river',cities:{river:cityLots()},loan:0,mods:[],event:null,nextEv:50,hist:[],log:[],goals:{},lastDay:0,yr:0,prevYr:0,seen:Date.now(),me:null,nextBday:2+Math.floor(Math.random()*364),calv:2,lifeAt:1+RY};
  s.cities.river.lots[0]=newUnit(BY.lemon,'river',0,true);
  return s;
 }
@@ -643,25 +645,28 @@ const ACTS=[
 ];
 function doAct(id){
  const a=ACTS.find(x=>x.id===id),m=S.me,c=a.c(m);
- if(m.done[id]===m.age||(a.ok&&!a.ok(m))||S.cash<c)return;
- S.cash-=c;m.done[id]=m.age;const msg=a.go(m);
+ if(m.done[id]===monKey()||(a.ok&&!a.ok(m))||S.cash<c)return;
+ S.cash-=c;m.done[id]=monKey();const msg=a.go(m);
  for(const k of['health','happy','smarts','fame'])m[k]=clamp(m[k]);
  log(msg);toast('Life update',msg,'good');renderAll();
 }
-function birthday(offline){
- const m=S.me;m.age++;
- const stress=Math.max(0,unmanaged()-2)*2;
+function lifeTick(){
+ const m=S.me,stress=Math.max(0,unmanaged()-2)*2;
  staffBirthday();for(const p of props())p.val*=APPR;for(const it of items()){const d=idef(it);it.val=Math.max(it.paid*.1,it.val*d.trend)}
  m.happy=clamp(m.happy+(55+comfort(homeP())-m.happy)*.1-stress+(m.married?2:0));
  let dh=(m.happy-50)/25-Math.random()*2;
  m.health=clamp(m.health+dh);
+ if(m.health<25&&!S.offTick)toast('Your health is poor','You’re running on empty: −15% profit until you see a doctor or work out.','bad');
+}
+function birthday(offline){
+ const m=S.me;m.age++;
+ const stress=Math.max(0,unmanaged()-2)*2;
  const ch=S.prevYr>0?Math.round((S.yr/S.prevYr-1)*100):null;
  if(!offline){
   toast(`Happy ${m.age}th birthday, ${m.first}!`,`This year: ${fmt(S.yr)} profit${ch===null?'':(ch>=0?`, up ${ch}%`:`, down ${-ch}%`)}.${stress?' Running so many businesses alone is stressful: hire managers.':''}`,'good');
   log(`Turned ${m.age}. Made ${fmt(S.yr)} profit this year.`);
  }
  S.prevYr=S.yr;S.yr=0;
- if(!offline&&m.health<25)toast('Your health is poor','You’re running on empty: −15% profit until you see a doctor or work out.','bad');
 }
 
 /* ---------- day loop ---------- */
@@ -678,7 +683,8 @@ function stepDay(offline){
  S.mods=S.mods.filter(m=>m.until>S.day);
  S.hist.push(netWorth());if(S.hist.length>180)S.hist.shift();
  {const k=stat();if(tot>0)k.earned+=tot;if(tot>k.best)k.best=tot;const nw=S.hist[S.hist.length-1];if(nw>k.peak)k.peak=nw}
- if(S.day>=S.nextBday){S.nextBday+=YEAR;birthday(offline)}
+ if(S.day>=(S.lifeAt||0)){S.lifeAt=S.day+RY;S.offTick=offline;lifeTick();S.offTick=0}
+ if(S.day>=S.nextBday){const b=cal(S.nextBday);S.nextBday=dayOf(b.y+1,b.m,Math.min(b.dm,MLEN(b.y+1,b.m)));if(S.nextBday<=S.day)S.nextBday=S.day+365;birthday(offline)}
  checkHoods(offline);
  stepDebts(offline);if(S.day%3===0)checkMergers(offline);stepRich(offline);checkUnlocks(offline);checkAch(offline);
  if(offline)return;
@@ -1121,7 +1127,7 @@ const pprice=(key,cid)=>pdef(key,cid).price*pf(cid);
 const props=()=>S.props||(S.props=[]);
 const homeP=()=>props().find(p=>p.id===S.me.liveIn);
 const comfort=p=>p?pdef(p.key,p.c).joy+p.done.length+staffComfort(p):0;
-const prent=p=>p.id===S.me.liveIn?0:p.val*RENTY/YEAR;
+const prent=p=>p.id===S.me.liveIn?0:p.val*RENTY/RY;
 const rentTotal=()=>props().reduce((a,p)=>a+prent(p),0);
 const pcond=p=>{const d=pdef(p.key,p.c);return d.worn?p.done.length/d.renos.length:1};
 function homeLabel(){const p=homeP();return p?`a ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}`:HOME[0]}
@@ -1137,7 +1143,7 @@ function homesHTML(){
   <div class="acts">${live?'':`<button class="btn" data-movein="${p.id}">Move in</button>`}${live?`<button class="btn" data-goto-res>Manage home</button>`:""}${canVault(p)?`<button class="btn ghost" data-goto-vault2>${p.vault!=null?VAULTS[p.vault][1]:"Add a vault"}</button>`:""}<button class="btn ghost" data-psell="${p.id}">${psell===p.id?'Sure? Sell for '+fmt(p.val*.95):'Sell'}</button></div></div></article>`};
  const sale=k=>{const d=pdef(k,cid),price=pprice(k,cid),up=d.renos.reduce((a,r)=>a+(r[3]-r[2])*pf(cid),0);
   return`<article class="pcard"><div class="pic">${houseArt(d.art,d.worn?0:1)}</div><div class="pb"><h3>${d.name}${k==='special'?` <span class="tag">only in ${c.name}</span>`:''}</h3><p class="meta">${d.note}</p>
-  <p class="meta">Comfort +${d.joy} happiness${d.fame?` · +${d.fame} fame`:''} · or rent it out for ${fmt(price*RENTY/YEAR)}/day</p>
+  <p class="meta">Comfort +${d.joy} happiness${d.fame?` · +${d.fame} fame`:''} · or rent it out for ${fmt(price*RENTY/RY)}/day</p>
   <p class="meta">${d.worn?'<b>Fixer-upper:</b> ':''}renovations can add ${fmt(up)} of profit</p>
   <div class="acts"><button class="btn" data-pbuy="${k}" data-cost="${price}" ${S.cash<price?'disabled':''}>Buy for ${fmt(price)}</button></div></div></article>`};
  return`<p class="hint">Live in one home, rent out the rest, and renovate to raise their value. Prices rise about 3% a year.</p>
@@ -1270,7 +1276,7 @@ const items=()=>S.items||(S.items=[]);
 const nextUid=()=>(S.uid=(S.uid||0)+1);
 function idef(it){if(it.cat==='col'){const set=COLL.find(c=>c.id===it.set),r=set.items.find(x=>x[0]===it.key);return{name:r[1],price:r[2],col:r[3],set,joy:r[2]>=1e6?4:r[2]>=1e4?2:1,fame:r[2]>=1e6?3:r[2]>=1e4?1:0,trend:set.trend,garage:set.garage}}
  const sh=SHOP[it.cat],r=sh.items.find(x=>x[0]===it.key);return{name:r[1],price:r[2],art:r[3],col:r[4],joy:r[5],fame:r[6],opts:r[7],trend:sh.trend,upkeep:sh.upkeep,garage:sh.garage}}
-const upkeepTotal=()=>items().reduce((a,it)=>a+(idef(it).upkeep?it.paid*idef(it).upkeep/YEAR:0),0);
+const upkeepTotal=()=>items().reduce((a,it)=>a+(idef(it).upkeep?it.paid*idef(it).upkeep/RY:0),0);
 /* garages: homes come with some spaces, and you can buy as many garages as you like */
 const HGAR={shack:0,apt:1,town:1,fixer:2,house:2,condo:2,ruin:4,mansion:6},HGARS={river:1,austin:4,chicago:2,la:2,london:4,sf:3,tokyo:1,nyc:2};
 const GARAGES=[['unit','Rented garage space',8000,1],['double','Double garage',30000,2],['barn','Car barn',150000,6],['collector','Collector’s garage',900000,20],['vault','Underground car vault',5e6,60]];
@@ -1474,13 +1480,13 @@ function itemsPage(){
  const sub=S.isub||'car',mine=items(),worth=mine.reduce((a,it)=>a+it.val,0),up=upkeepTotal(),gc=garageCap(),gu=garageUsed();
  const nav=`<div class="seg subnav" role="tablist">${ISUBS().map(([k,l])=>`<button data-isub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
  const stats=`<div class="pstats"><div><span>Items owned</span><b>${mine.length}</b></div><div><span>Total value</span><b>${fmt(worth)}</b></div><div><span>Upkeep</span><b class="${up?'neg':''}">${up?'−'+fmt(up)+'/day':'$0'}</b></div><div><span>Garage spaces</span><b>${gu} of ${gc} used</b> <button class="linkbtn" data-goto-garages>Garages</button></div></div>`;
- const own=it=>{const d=idef(it),ch=it.val/it.paid-1;return`<article class="icard own"><div class="pic">${itemArt(d.art||d.set.icon,d.col,d.opts)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">Worth <b>${fmt(it.val)}</b> <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</span> · paid ${fmt(it.paid)}${d.upkeep?` · upkeep ${fmt(it.paid*d.upkeep/YEAR)}/day`:''}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div></div></article>`};
+ const own=it=>{const d=idef(it),ch=it.val/it.paid-1;return`<article class="icard own"><div class="pic">${itemArt(d.art||d.set.icon,d.col,d.opts)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">Worth <b>${fmt(it.val)}</b> <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</span> · paid ${fmt(it.paid)}${d.upkeep?` · upkeep ${fmt(it.paid*d.upkeep/RY)}/day`:''}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div></div></article>`};
  let body='';
  if(sub==="home")body=residenceHTML();
  else if(sub!=="col"){const sh=SHOP[sub],my=mine.filter(it=>it.cat===sub);
   const vw=(S.ivw||{})[sub]||(my.length?'mine':'shop'),aff=S.iaff;const tg=`<div class="seg subnav ivw"><button data-ivw="mine" aria-pressed="${vw==='mine'}">Yours · ${my.length}</button><button data-ivw="shop" aria-pressed="${vw==='shop'}">${sub==='car'||sub==='movie'?'Showroom':'For sale'} · ${sh.items.length}</button>${vw==='shop'?`<button data-iaff aria-pressed="${!!aff}">Only what I can afford</button>`:''}</div>`;
   body=`<p class="hint">${sh.note}</p>${tg}${vw==='mine'?(my.length?`<div class="igrid">${my.map(own).join('')}</div>`:`<p class="hint">You don’t own any yet. <button class="linkbtn" data-ivw="shop">Browse what’s for sale</button></p>`):(()=>{const[vis,hn,nx]=shopCut(sh.items,r=>r[2]);return showroom({...sh,items:aff?vis.filter(r=>r[2]<=S.cash):vis},sub,r=>{const[k,n,price,art,col,joy,fame]=r,noRoom=sh.garage&&gu>=gc;const oc=my.filter(it=>it.key===k).length;
-   return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/YEAR)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})+lockTease(hn,nx,'items')})()}`}
+   return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/RY)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})+lockTease(hn,nx,'items')})()}`}
  else body=`<p class="hint">Collectibles gain value every year. Own every piece in a set for a permanent bonus while you keep them. Retro cars need garage space.</p>`+COLL.map(set=>{const have=set.items.filter(r=>mine.some(it=>it.cat==='col'&&it.set===set.id&&it.key===r[0])).length,done=S.sets?.[set.id];
   return`<section class="set"><div class="seth"><h3>${set.name}</h3><span class="${PERK.sets.includes(set.id)?'pos':''}">${have} of ${set.items.length} · ${PERK.sets.includes(set.id)?'Bonus active: ':'Set bonus: '}${SETB[set.id]?SETB[set.id][2]:'+5 fame'}</span></div><div class="igrid small">${set.items.map(r=>{const[k,n,price,col]=r,it=mine.find(x=>x.cat==='col'&&x.set===set.id&&x.key===k),noRoom=set.garage&&gu>=gc;
    return`<article class="icard${it?' own':''}"><div class="pic">${itemArt(set.icon,col)}</div><div class="pb"><h3>${n}</h3>${it?`<p class="meta">Worth <b>${fmt(it.val)}</b> · paid ${fmt(it.paid)}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div>`:`${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="col|${set.id}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>Buy for ${fmt(price)}</button></div>`}</div></article>`}).join('')}</div></section>`}).join('');
@@ -1761,7 +1767,7 @@ function renderLife(){
  <div class="bars">${bar('health','Health','h')}${bar('happy','Happiness','p')}${bar('smarts','Smarts','s')}${bar('fame','Fame','f')}</div>
  <p class="fx">Smarts ${sp>=0?'+':''}${sp}% profit · fame +${fp}% customers${m.happy<25?' · <b class="neg">unhappy: −15% profit</b>':''}${u>2?` · ${u} businesses without managers is stressful`:''}</p>
  <p class="fam">${fam}</p>
- <div class="grid2">${ACTS.map(a=>{const c=a.c(m),done=m.done[a.id]===m.age,ok=!a.ok||a.ok(m);return`<button class="act" data-act="${a.id}" ${done||!ok||S.cash<c?'disabled':''}><b>${esc(a.l(m))}</b><small>${done?`Done this year. Again at ${m.age+1}.`:esc(a.n(m))+(c?' · '+fmt(c):'')}</small></button>`}).join('')}</div>`;
+ <div class="grid2">${ACTS.map(a=>{const c=a.c(m),done=m.done[a.id]===monKey(),ok=!a.ok||a.ok(m);return`<button class="act" data-act="${a.id}" ${done||!ok||S.cash<c?'disabled':''}><b>${esc(a.l(m))}</b><small>${done?`Done this month. Again in ${MON[(cal().m+1)%12]}.`:esc(a.n(m))+(c?' · '+fmt(c):'')}</small></button>`}).join('')}</div>`;
 }
 function renderDec(){
  const d=$('#dec'),e=S.event;d.hidden=!e;if(!e)return;
@@ -1816,7 +1822,7 @@ function update(){
   const u=upCost(b,st),toStar=toNextStar(st.lvl);f('up').innerHTML=`Upgrade +1<small>${fmt(u)}</small>`;f('up').disabled=S.cash<u;{const cs=upSum(b,st,toStar),mx=upMaxN(b,st),ms=upSum(b,st,Math.max(1,mx));f('ups').innerHTML=`To next ★ +${toStar}<small>${fmt(cs)}</small>`;f('ups').disabled=S.cash<cs;f('ups').hidden=toStar<2;f('upm').innerHTML=mx>1?`Max +${mx}<small>${fmt(ms)}</small>`:`Max<small>save up</small>`;f('upm').disabled=mx<2}
   f('star').textContent=toStar===1?`Next upgrade earns a star: prices ×${STARX}`:`${toStar} upgrades to the next star (prices ×${STARX})`;
  }
- for(const bt of document.querySelectorAll('#life [data-act]')){const a=ACTS.find(x=>x.id===bt.dataset.act),m=S.me;bt.disabled=m.done[a.id]===m.age||(a.ok&&!a.ok(m))||S.cash<a.c(m)}
+ for(const bt of document.querySelectorAll('#life [data-act]')){const a=ACTS.find(x=>x.id===bt.dataset.act),m=S.me;bt.disabled=m.done[a.id]===monKey()||(a.ok&&!a.ok(m))||S.cash<a.c(m)}
  if(S.event)for(const bt of document.querySelectorAll('#dec [data-o]')){const o=S.event.o[bt.dataset.o];bt.disabled=!!o.c&&S.cash<o.c}
  for(const t of document.querySelectorAll('[data-cp]'))t.textContent=fmt(cityProfit(t.dataset.cp))+'/day';
  for(const s of document.querySelectorAll('.speed button'))s.setAttribute('aria-pressed',+s.dataset.sp===S.speed);
@@ -2046,7 +2052,7 @@ const mIndex=()=>{let a=0,b=0;for(const s of STK){a+=s.sh*mkt().q[s.tk].p;b+=s.s
 function news(t,good,tk,offline){const M=mkt();M.news.unshift({d:S.day,t,g:good,tk});M.news.length=Math.min(M.news.length,14);if(!offline&&tk&&port()[tk])toast(good?'Good news for your stock':'Bad news for your stock',t+'.',good?'good':'bad')}
 function stepMarket(offline,warm){
  const M=mkt(),mk=gauss()*.006,sec={};for(const k in SECT)sec[k]=gauss()*.008;
- for(const s of STK){const q=M.q[s.tk];q.o=q.p;q.f*=Math.exp(s.mu/YEAR);
+ for(const s of STK){const q=M.q[s.tk];q.o=q.p;q.f*=Math.exp(s.mu/RY);
   let lp=Math.log(q.p);lp+=.06*(Math.log(q.f)-lp)+s.vol*gauss()*.85+(mk+sec[s.sec])*(s.size==='penny'?2:1);
   q.p=Math.max(.01,Math.exp(lp));q.h.push(+q.p.toPrecision(5));if(q.h.length>60)q.h.shift()}
  const shock=(s,m)=>{const q=M.q[s.tk];q.f*=m;q.p*=m**.7};
@@ -2057,7 +2063,7 @@ function stepMarket(offline,warm){
  M.idx.push(mIndex());if(M.idx.length>60)M.idx.shift();
 }
 const portValue=()=>{const P=port();let v=0;for(const tk in P)v+=P[tk].n*mkt().q[tk].p;return v};
-const divDay=()=>{const P=port();let v=0;for(const tk in P)v+=P[tk].n*mkt().q[tk].p*SBY[tk].div/YEAR;return v*(has('holding')?1.5:1)};
+const divDay=()=>{const P=port();let v=0;for(const tk in P)v+=P[tk].n*mkt().q[tk].p*SBY[tk].div/RY;return v*(has('holding')?1.5:1)};
 const impact=(s,n)=>n/s.sh;
 function maxBuy(tk){const s=SBY[tk],q=mkt().q[tk],h=port()[tk],room=Math.floor(s.sh*MAXOWN-(h?h.n:0));let n=Math.floor(S.cash/(q.p*BUYF));for(let i=0;i<4;i++)n=Math.floor(S.cash/(q.p*BUYF*(1+.4*impact(s,n))));return Math.max(0,Math.min(n,room))}
 const buyCostS=(tk,n)=>{const s=SBY[tk];return n*mkt().q[tk].p*BUYF*(1+.4*impact(s,n))};
@@ -2073,7 +2079,7 @@ const mtl=()=>{if(!S.mtl){S.mtl={};for(const k in METALS){const d=METALS[k];S.mt
 const FLOOR=.05;
 const mpAt=(k,av)=>mtl()[k].w*(METALS[k].sup/Math.max(av,METALS[k].sup*.02))**.4;
 const mPrice=k=>mpAt(k,mtl()[k].av);
-function stepMetals(){for(const k in METALS){const d=METALS[k],m=mtl()[k];m.o=mPrice(k);m.f*=Math.exp(d.mu/YEAR);let lw=Math.log(m.w);lw+=.05*(Math.log(m.f)-lw)+d.vol*gauss();m.w=Math.exp(lw);m.av+=(d.sup-m.av)*.004;m.h.push(+mPrice(k).toPrecision(5));if(m.h.length>60)m.h.shift()}}
+function stepMetals(){for(const k in METALS){const d=METALS[k],m=mtl()[k];m.o=mPrice(k);m.f*=Math.exp(d.mu/RY);let lw=Math.log(m.w);lw+=.05*(Math.log(m.f)-lw)+d.vol*gauss();m.w=Math.exp(lw);m.av+=(d.sup-m.av)*.004;m.h.push(+mPrice(k).toPrecision(5));if(m.h.length>60)m.h.shift()}}
 const canVault=p=>p.key==='mansion'||p.key==='ruin'||(p.key==='special'&&pdef(p.key,p.c).art==='mansion');
 const vaultCap=k=>props().reduce((a,p)=>a+(p.vault!=null?VAULTS[p.vault][3][k]:0),0);
 const vaultShort=p=>p.vault!=null&&Object.keys(METALS).some(k=>mtl()[k].own>vaultCap(k)-VAULTS[p.vault][3][k]);
@@ -2114,7 +2120,7 @@ function stockDetail(s){
  const bq=qtys(mx),sq=h?qtys(h.n):[];
  return`<div class="sdet"><div class="schart">${spark(q.h,300,90,1)}<div class="kv"><small>60 days: low ${fmt(lo)} · high ${fmt(hi)}</small><small>${pctS(chg(q.p,q.h[0]))} over 60 days</small></div></div>
  <div class="sinfo"><div><span>Sector</span><b>${SECT[s.sec]}</b></div><div><span>Company value</span><b>${fmt(capOf(s))}</b></div><div><span>Dividend</span><b>${s.div?(s.div*100).toFixed(1)+'% a year':'None'}</b></div><div><span>Risk</span><b>${risk(s)}</b></div>
- ${h?`<div><span>You own</span><b>${num(h.n)} shares</b><small>${(h.n/s.sh*100).toFixed(h.n/s.sh<.01?3:1)}% of the company</small></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${s.div?`<div><span>Pays you</span><b class="pos">+${fmt(val*s.div/YEAR)}/day</b></div>`:''}`:''}</div>
+ ${h?`<div><span>You own</span><b>${num(h.n)} shares</b><small>${(h.n/s.sh*100).toFixed(h.n/s.sh<.01?3:1)}% of the company</small></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${s.div?`<div><span>Pays you</span><b class="pos">+${fmt(val*s.div/RY)}/day</b></div>`:''}`:''}</div>
  <div class="trade"><span>Buy</span>${bq.map(n=>`<button class="btn" data-sbuy="${s.tk}|${n}">${num(n)} <small>${fmt(buyCostS(s.tk,n))}</small></button>`).join('')}<button class="btn" data-sbuy="${s.tk}|${mx}" ${mx<1?'disabled':''}>Max ${mx>=1?num(mx):''} <small>${mx>=1?fmt(buyCostS(s.tk,mx)):'can’t afford one'}</small></button></div>
  ${h?`<div class="trade"><span>Sell</span>${sq.map(n=>`<button class="btn ghost" data-ssell="${s.tk}|${n}">${num(n)} <small>${fmt(sellGetS(s.tk,n))}</small></button>`).join('')}<button class="btn ghost" data-ssell="${s.tk}|${h.n}">All ${num(h.n)} <small>${fmt(sellGetS(s.tk,h.n))}</small></button></div>`:''}</div>`;
 }
@@ -2265,7 +2271,7 @@ function stepCrypto(offline,warm){
  const X=cx(),mk=gauss()*.025;
  for(const c of COINS){const q=X.q[c.tk];q.o=q.p;
   if(c.kind==='stable'){q.p=1+(q.p-1)*.5+gauss()*.0006}
-  else{q.f*=Math.exp(c.mu/YEAR);let lp=Math.log(q.p);lp+=.03*(Math.log(q.f)-lp)+c.vol*gauss()*.8+mk*(c.kind==='meme'?1.6:1);q.p=Math.exp(lp)}
+  else{q.f*=Math.exp(c.mu/RY);let lp=Math.log(q.p);lp+=.03*(Math.log(q.f)-lp)+c.vol*gauss()*.8+mk*(c.kind==='meme'?1.6:1);q.p=Math.exp(lp)}
   q.h.push(+q.p.toPrecision(5));if(q.h.length>60)q.h.shift()}
  const shock=(c,m)=>{const q=X.q[c.tk];q.f*=m;q.p*=m**.8},r=Math.random(),vol=COINS.filter(c=>c.kind!=='stable');
  if(r<.13){const c=pick(vol),good=Math.random()<.5;let[m,t]=pick(good?CGOOD:CBAD);if(c.kind==='meme')m=good?1+(m-1)*2.2:m*.85;if(good&&c.kind==='meme'&&Math.random()<.3){m=1.9;t='%n goes to the moon'}shock(c,m);if(!warm)cnews(t.replace('%n',c.name)+` (${c.tk} ${pct(m)})`,good,c.tk,offline)}
@@ -2275,7 +2281,7 @@ function stepCrypto(offline,warm){
  for(const m of myc())stepMyCoin(m,offline);
 }
 const cxValue=()=>{const O=cown();let v=0;for(const tk in O)v+=O[tk].n*cx().q[tk].p;return v};
-const stakeDay=()=>{const O=cown();let v=0;for(const tk in O)v+=O[tk].n*cx().q[tk].p*CBY[tk].stake/YEAR;return v};
+const stakeDay=()=>{const O=cown();let v=0;for(const tk in O)v+=O[tk].n*cx().q[tk].p*CBY[tk].stake/RY;return v};
 const capC=c=>c.sup*cx().q[c.tk].p;
 const cMaxUsd=tk=>{const c=CBY[tk],q=cx().q[tk],h=cown()[tk];return Math.max(0,Math.min(S.cash,(c.sup*.2-(h?h.n:0))*q.p*1.01))};
 function buyCoin(tk,usd){const c=CBY[tk],q=cx().q[tk];usd=Math.min(usd,cMaxUsd(tk));if(usd<1)return;const f=c.kind==='stable'?0:usd/capC(c),n=usd*.995/(q.p*(1+.25*f));S.cash-=usd;const O=cown(),h=O[tk]||(O[tk]={n:0,c:0});h.n+=n;h.c+=usd;q.p*=1+.5*f;log(`Bought ${fmt(usd)} of ${c.name}.`)}
@@ -2355,7 +2361,7 @@ function coinDetail(c,amts){
  return`<div class="sdet"><div class="schart">${spark(q.h,300,90,1)}<div class="kv"><small>60 days: low ${cfmt(Math.min(...q.h))} · high ${cfmt(Math.max(...q.h))}</small><small>${pctS(chg(q.p,q.h[0]))} over 60 days</small></div></div>
  <p class="meta">${c.note}</p>
  <div class="sinfo"><div><span>Market value</span><b>${fmt(capC(c))}</b></div><div><span>Coins in circulation</span><b>${num(c.sup)}</b></div><div><span>Staking</span><b>${c.stake?(c.stake*100).toFixed(0)+'% a year':'None'}</b></div><div><span>Risk</span><b>${c.kind==='stable'?'Very low':c.vol<.04?'High':c.vol<.07?'Very high':'Extreme'}</b></div>
- ${h?`<div><span>You own</span><b>${h.n<1?h.n.toPrecision(3):num(h.n)} ${c.tk}</b></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${c.stake?`<div><span>Staking pays</span><b class="pos">+${fmt(val*c.stake/YEAR)}/day</b></div>`:''}`:''}</div>
+ ${h?`<div><span>You own</span><b>${h.n<1?h.n.toPrecision(3):num(h.n)} ${c.tk}</b></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${c.stake?`<div><span>Staking pays</span><b class="pos">+${fmt(val*c.stake/RY)}/day</b></div>`:''}`:''}</div>
  <div class="trade"><span>Buy</span>${amts.map(a=>`<button class="btn" data-cbuy="${c.tk}|${a}">${fmt(a)}</button>`).join('')}<button class="btn" data-cbuy="${c.tk}|${mx}" ${mx<1?'disabled':''}>Max <small>${mx>=1?fmt(mx):'no cash'}</small></button></div>
  ${h?`<div class="trade"><span>Sell</span>${[.25,.5,1].map(f=>`<button class="btn ghost" data-csell="${c.tk}|${f}">${f>=1?'All':f*100+'%'} <small>${fmt(val*f)}</small></button>`).join('')}</div>`:''}</div>`;
 }
@@ -2556,8 +2562,15 @@ function openAch(f){
 }
 document.getElementById('box').addEventListener('click',e=>{const t=e.target.closest('[data-achf]');if(t){const y=box.scrollTop;openAch(t.dataset.achf);box.scrollTop=y}});
 /* ---------- calendar: months, seasons, quarters, holidays ---------- */
-// A year is 48 days: 12 months of 4 days, starting in January. Quarters are Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec.
-const MDAYS=YEAR/12,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// A real calendar: Day 1 is Monday, January 1 of Year 1. Years have 365 days, 366 in leap years (Gregorian rules).
+// Quarters are Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec.
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const leap=y=>y%4===0&&(y%100!==0||y%400===0),ylen=y=>leap(y)?366:365;
+const MLEN=(y,m)=>m===1?(leap(y)?29:28):[31,0,31,30,31,30,31,31,30,31,30,31][m];
+// day number of a date (m is 0–11, dm is 1–31)
+function dayOf(y,m,dm){let d=Math.floor((y-1)/400)*146097;for(let k=Math.floor((y-1)/400)*400+1;k<y;k++)d+=ylen(k);for(let k=0;k<m;k++)d+=MLEN(y,k);return d+dm}
+// Thanksgiving: the fourth Thursday of November
+const thanksDm=y=>{const w=(dayOf(y,10,1)-1)%7;return 1+(3-w+7)%7+21};
 const SEAS=[
  {id:'spring',n:'Spring',ic:'🌱',m:{lawn:1.3,dogs:1.15,realty:1.15,beauty:1.1,gym:1.15,repair:1.1}},
  {id:'summer',n:'Summer',ic:'☀️',m:{lemon:1.3,icecream:1.4,boats:1.25,cruise:1.2,park:1.25,film:1.1,coffee:.9}},
@@ -2567,20 +2580,27 @@ const STORES=['clothing','sneakers','mall','beauty','books','cars','ev','music',
 // [id, name, icon, month, first day, last day, boost, business ids or null for all, blurb]
 const HOLS=[
  ['newyear','New Year’s','🎆',0,1,1,1.1,null,'Happy New Year! +10% customers everywhere today.'],
- ['spring','Spring Festival','🌸',3,1,4,1.15,null,'Crowds are out: +15% customers everywhere.'],
- ['summer','Summer Break','🏖️',6,1,4,1.25,['park','cinema','icecream','film','cruise','lemon','boats','esports','stream','sports'],'School’s out: +25% customers at fun and food spots.'],
- ['halloween','Halloween','🎃',9,3,4,1.25,['bake','mall','cinema','beauty','music','park','film','stream','clothing'],'Trick or treat: +25% customers at candy, costume and fright spots.'],
- ['thanks','Thanksgiving','🦃',10,3,3,1.25,['diner','pizza','bake','coffee','icecream','lemon','sports'],'Feast day: +25% customers at food spots.'],
- ['bfriday','Black Friday','🛍️',10,4,4,1.4,STORES,'Shoppers everywhere: +40% customers at stores.'],
- ['xmas','Christmas','🎄',11,1,4,1.3,[...STORES,'bake','coffee','cinema'],'Holiday shopping: +30% customers at stores and cafés.']];
-const cal=(d=S.day)=>{const i=Math.max(0,d-1),di=i%YEAR,m=Math.floor(di/MDAYS);return{y:Math.floor(i/YEAR)+1,m,dm:di%MDAYS+1,q:Math.floor(m/3),s:m===11||m<2?3:m<5?0:m<8?1:2}};
-const holNow=(c=cal())=>HOLS.find(h=>h[3]===c.m&&c.dm>=h[4]&&c.dm<=h[5])||null;
-// decorations stay up for the whole month (October, November, December) or the first day of January
-const decoNow=(c=cal())=>c.m===9?'halloween':c.m===10?'thanks':c.m===11?'xmas':c.m===0&&c.dm===1?'newyear':'';
+ ['spring','Spring Festival','🌸',3,1,7,1.15,null,'Crowds are out: +15% customers everywhere.'],
+ ['summer','Summer Break','🏖️',6,1,31,1.25,['park','cinema','icecream','film','cruise','lemon','boats','esports','stream','sports'],'School’s out: +25% customers at fun and food spots.'],
+ ['halloween','Halloween','🎃',9,24,31,1.25,['bake','mall','cinema','beauty','music','park','film','stream','clothing'],'Trick or treat: +25% customers at candy, costume and fright spots.'],
+ ['thanks','Thanksgiving','🦃',10,'T','T',1.25,['diner','pizza','bake','coffee','icecream','lemon','sports'],'Feast day: +25% customers at food spots.'],
+ ['bfriday','Black Friday','🛍️',10,'T+1','T+1',1.4,STORES,'Shoppers everywhere: +40% customers at stores.'],
+ ['xmas','Christmas','🎄',11,15,25,1.3,[...STORES,'bake','coffee','cinema'],'Holiday shopping: +30% customers at stores and cafés.']];
+const calC=new Map();
+function cal(d=S.day){d=Math.max(1,d);let r=calC.get(d);if(r)return r;
+ let i=d-1,y=Math.floor(i/146097)*400+1;i%=146097;while(i>=ylen(y)){i-=ylen(y);y++}
+ let m=0;while(i>=MLEN(y,m)){i-=MLEN(y,m);m++}
+ r={y,m,dm:i+1,wd:(d-1)%7,q:Math.floor(m/3),s:m===11||m<2?3:m<5?0:m<8?1:2};if(calC.size>400)calC.clear();calC.set(d,r);return r}
+const monKey=()=>{const c=cal();return 1e5+c.y*12+c.m};
+const hDay=(v,y)=>v==='T'?thanksDm(y):v==='T+1'?thanksDm(y)+1:v;
+const holNow=(c=cal())=>HOLS.find(h=>h[3]===c.m&&c.dm>=hDay(h[4],c.y)&&c.dm<=hDay(h[5],c.y))||null;
+// decorations: Halloween all October, Thanksgiving in November until Black Friday, Christmas from then through December, New Year's on Jan 1–2
+const decoNow=(c=cal())=>c.m===9?'halloween':c.m===10?(c.dm<=thanksDm(c.y)+1?'thanks':'xmas'):c.m===11?'xmas':c.m===0&&c.dm<=2?'newyear':'';
 function seasonM(id){const c=cal();let m=SEAS[c.s].m[id]??1;const h=holNow(c);if(h&&(!h[7]||h[7].includes(id)))m*=h[6];return m}
-const calTxt=()=>{const c=cal(),h=holNow(c);return`Day ${num(S.day)} · ${SEAS[c.s].ic} ${MON[c.m]} · Year ${c.y}${h?` · ${h[2]} ${h[1]}`:''}`};
+const calTxt=()=>{const c=cal(),h=holNow(c);return`Day ${num(S.day)} · ${SEAS[c.s].ic} ${MON[c.m]} ${c.dm} · Year ${c.y}${h?` · ${h[2]} ${h[1]}`:''}`};
 const calKey=()=>{const c=cal();return c.s+'|'+decoNow(c)+'|'+(holNow(c)?.[0]||'')};
 function calTick(tot,bizTot,offline){
+ if(S.calv!==2){S.calv=2;S.qlog=[];S.qp=0;S.qb=0;if(!(S.nextBday>S.day))S.nextBday=S.day+1;if(!S.lifeAt)S.lifeAt=S.day+RY;if(S.ipo)S.ipo.y=cal().y}
  S.qp=(S.qp||0)+tot;S.qb=(S.qb||0)+bizTot;
  const c=cal();
  if(c.dm===1&&c.m%3===0&&S.day>1){const pc=cal(S.day-1),L=S.qlog||(S.qlog=[]),prev=L[L.length-1];
@@ -2622,7 +2642,7 @@ function yearsHTML(){
  const L=(S.qlog||[]).slice(),c=cal();L.push({y:c.y,q:c.q,p:S.qp||0,nw:netWorth(),now:1});
  const Y={};for(const r of L)(Y[r.y]=Y[r.y]||[]).push(r);
  const ys=Object.keys(Y).map(Number).sort((a,b)=>b-a).slice(0,12);if(!ys.length)return'';
- return`<h3 class="tierh" style="margin-top:22px">Year by year</h3><p class="hint">Each year runs January to December, ${MDAYS} days a month. Q1 is Jan–Mar, Q2 Apr–Jun, Q3 Jul–Sep and Q4 Oct–Dec.</p><div class="yrs">${ys.map(y=>{const qs=[0,1,2,3].map(q=>Y[y].find(r=>r.q===q)),mx=Math.max(1,...qs.map(r=>r?Math.abs(r.p):0)),tot=qs.reduce((a,r)=>a+(r?r.p:0),0),last=Y[y][Y[y].length-1];
+ return`<h3 class="tierh" style="margin-top:22px">Year by year</h3><p class="hint">Each year follows the real calendar: 365 days, or 366 in a leap year. Q1 is Jan–Mar, Q2 Apr–Jun, Q3 Jul–Sep and Q4 Oct–Dec.</p><div class="yrs">${ys.map(y=>{const qs=[0,1,2,3].map(q=>Y[y].find(r=>r.q===q)),mx=Math.max(1,...qs.map(r=>r?Math.abs(r.p):0)),tot=qs.reduce((a,r)=>a+(r?r.p:0),0),last=Y[y][Y[y].length-1];
   return`<div class="yr"><b>Year ${y}${y===c.y?' <small>so far</small>':''}</b><div class="qb">${qs.map((r,q)=>`<i title="Q${q+1}: ${r?fmt(r.p):'—'}" class="${r&&r.now?'now':''}${r&&r.p<0?' neg':''}" style="height:${r?Math.max(4,Math.abs(r.p)/mx*100):0}%"></i>`).join('')}</div><span class="${tot<0?'neg':'pos'}">${sgn(tot)}</span><small>Net worth ${fmt(last.nw)}</small></div>`}).join('')}</div>`;
 }
 
@@ -2741,7 +2761,7 @@ const richL=()=>{const L=rich();return S.rv?[...L,{n:S.rv.n,w:S.rv.nw,s:'Your ri
 /* ---------- take your company public ---------- */
 const bizDay=()=>units().reduce((a,u)=>a+(u.st.last||0),0);
 const coName=()=>`${S.me.last||S.me.first} Holdings`,coTk=()=>((S.me.last||S.me.first).replace(/[^A-Za-z]/g,'').slice(0,4)||'MOGL').toUpperCase();
-const ipoVal=()=>Math.max(0,bizDay())*YEAR*6+units().reduce((a,u)=>a+u.st.inv*.5,0);
+const ipoVal=()=>Math.max(0,bizDay())*RY*6+units().reduce((a,u)=>a+u.st.inv*.5,0);
 const mcap=()=>S.ipo?ipoVal()*S.ipo.sent:ipoVal();
 const ownF=()=>S.ipo?S.ipo.own:1;
 function ipoDay(){const I=S.ipo;if(!I)return;I.sent=Math.max(.4,Math.min(2.2,I.sent*(1+(Math.random()-.5)*.03)+(1-I.sent)*.01));I.h.push(Math.round(mcap()));if(I.h.length>60)I.h.shift()}
