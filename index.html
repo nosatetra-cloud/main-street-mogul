@@ -303,7 +303,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
   <div class="saving" id="saving"><div class="kv"><span>Saving for the <b id="savName"></b></span><span id="savTxt"></span></div><div class="meter"><i id="savBar"></i></div></div>
   <div class="hbtns"><button class="snd bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i hidden>0</i></button><button class="snd" id="snd" aria-label="Sound for decisions" aria-pressed="true"></button></div>
   <div class="speed" role="group" aria-label="Game speed">
-    <button data-sp="0" aria-pressed="false">Pause</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="4" aria-pressed="false">4×</button>
+    <button data-sp="0" aria-pressed="false">Pause</button><button data-sp="1" aria-pressed="true">1×</button>
   </div>
 </header>
 <div class="banner band" id="away" hidden><span id="awayTxt"></span><button id="awayOk">Nice</button></div>
@@ -347,7 +347,8 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DAYSEC=2,YEAR=48,STAR=10,STARX=1.6,MAXR=4;
+const OFFMAX=2*3600,OFFDAYS=120;
+const DAYSEC=7.5,YEAR=48,STAR=10,STARX=1.6,MAXR=4;
 const BASE=[
  {id:'lemon',stages:['Lemonade stand','Juice cart','Juice bar','Smoothie chain'],cost:0,unit:2,demand:55,cap:34,wage:16,rent:7,up:60,col:'#ffb400',what:'cups'},
  {id:'truck',stages:['Taco truck','Taco stand','Taqueria','Taco chain'],cost:4000,unit:4,demand:52,cap:33,wage:31,rent:13,up:1000,col:'#e6261f',what:'tacos'},
@@ -1837,8 +1838,8 @@ box.addEventListener('click',e=>{
   const g=BGS.find(b=>b.id===pend.bg),f=$('#fn').value.trim()||pick(FIRST),l=$('#ln').value.trim()||pick(LAST);
   S.hometown=pend.home;S.unl={};S.unew={};S.ach={};S.achInit=1;S.me=makeMe(f,l,{...g.me,look:{...pend.look}});S.cash=g.cash;S.loan=g.loan||0;S.speed=1;const sb=BY[pend.starter]||BY.lemon;S.cities.river.lots[0]=newUnit(sb,'river',0,true);seedLife();
   log(`${f} ${l} opens a ${lc(sb.stages[0])} in ${city().name}. Every empire starts somewhere.`);dlg.hidden=true;renderAll();drawChart();save();return}
- if(e.target.closest('[data-save]')){S.me.look={...pend.look};S.speed=S.resume2||1;dlg.hidden=true;renderAll();save();return}
- if(e.target.closest('[data-cancel]')){S.speed=S.resume2||1;dlg.hidden=true;update();return}
+ if(e.target.closest('[data-save]')){S.me.look={...pend.look};S.speed=Math.min(1,S.resume2||1);dlg.hidden=true;renderAll();save();return}
+ if(e.target.closest('[data-cancel]')){S.speed=Math.min(1,S.resume2||1);dlg.hidden=true;update();return}
  if(e.target.closest('[data-meslots2]')){openSlots();return}
  if(e.target.closest('[data-reset]')){S=fresh();bind();try{localStorage.removeItem(KEY);localStorage.removeItem(metaKey(SLOT))}catch(_){}createDialog();return}
 });
@@ -2537,10 +2538,11 @@ function start(data){
  if(!S)S=fresh();
  bind();
  if(S.resume&&!S.speed)S.speed=S.resume;delete S.resume;
- if(![0,1,2,4].includes(S.speed))S.speed=1;
+ if(![0,1].includes(S.speed))S.speed=1;
  if(!S.me||S.me.first==='You'&&!S.me.last){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
- const away=(Date.now()-(S.seen||Date.now()))/1000,days=Math.min(Math.floor(away/(DAYSEC*2)),120);
- if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash. No ad required.`;$('#away').hidden=false}
+ /* Offline catch-up: earnings build evenly over the first OFFMAX seconds away (2 hours), up to OFFDAYS days, then stop. */
+ const away=Math.max(0,(Date.now()-(S.seen||Date.now()))/1000),days=Math.floor(Math.min(away,OFFMAX)/OFFMAX*OFFDAYS);
+ if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash.${away>OFFMAX?' Earnings stop after 2 hours away, so check in often.':' No ad required.'}`;$('#away').hidden=false}
  checkUnlocks(true);if(!S.achInit)checkAch(true);
  renderAll();ro.observe($('#chart'));drawChart();
  setInterval(tick,100);hook();
