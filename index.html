@@ -537,6 +537,17 @@ const MRG=[
 for(const m of MRG){const pb=m.parts.map(p=>B.find(x=>x.id===p)),r=pb.reduce((a,b)=>b.cost>a.cost?b:a);
  B.push({...r,id:m.id,stages:m.stages,col:m.col,what:m.what,icon:m.icon,req:undefined,only:undefined,tier:5,merged:m,fame:r.fame+3})}
 const BY=Object.fromEntries(B.map(b=>[b.id,b]));
+/* How each business describes its work: sellV is the verb ("Treating 30 patients"), sellS what follows the demand, offerV the shop-list blurb. */
+const SELLV={patients:['Treating','needing care','Treats'],guests:['Hosting','looking for a stay','Hosts'],shoppers:['Serving','who came in','Draws'],subscribers:['Serving','who want in','Signs up'],
+ walks:['Doing','wanted','Does'],haircuts:['Giving','wanted','Gives'],lawns:['Mowing','wanted','Mows'],repairs:['Doing','wanted','Does'],rides:['Giving','wanted','Gives'],sessions:['Booking','wanted','Books'],
+ rentals:['Booking','wanted','Books'],visits:['Hosting','wanted','Hosts'],nights:['Booking','wanted','Books'],vacations:['Booking','wanted','Books'],cruises:['Booking','wanted','Books'],
+ loans:['Making','wanted','Makes'],projects:['Building','wanted','Builds'],missions:['Flying','wanted','Flies'],launches:['Booking','wanted','Books'],deliveries:['Making','wanted','Makes'],
+ shipments:['Sending','wanted','Sends'],containers:['Shipping','wanted','Ships'],bets:['Taking','wanted','Takes'],deals:['Closing','wanted','Closes'],contracts:['Winning','up for grabs','Wins'],
+ payments:['Processing','wanted','Processes'],leases:['Signing','wanted','Signs'],'big trades':['Making','wanted','Makes'],prescriptions:['Filling','wanted','Fills'],orders:['Filling','wanted','Fills'],
+ 'lots sold':['Selling','up for auction','Sells']};
+const sellW=b=>SELLV[b.what]||['Selling','wanted','Sells'];
+const sellWhat=b=>b.what==='lots sold'?'lots':b.what;
+
 const STARTERS=['lemon','dogs','lawn','bake','repair'];
 const LOTS=10;
 const HOMETOWNS=[
@@ -2056,7 +2067,7 @@ function drawPicker(){
  const groups=[1,2,3,4,5].filter(t=>t<=c.max&&cv.some(b=>b.tier===t)).map(t=>`<h3 class="tierh">${TIERN[t]}</h3>`+catalog().filter(b=>b.tier===t&&cvs.has(b)).map(b=>{
   const cost=buyCost(b,cid),u=unmet(b),cm=cityM(b.id),tag=cm>1?' · popular here':cm<1?' · slow here':'';
   const why=have.has(b.id)?'Already open in this city':u.length?'Needs '+u.map(k=>`${REQN[k]} ${b.req[k]} (you: ${Math.floor(S.me[k]??0)})`).join(', '):S.cash<cost?`${fmt(cost-S.cash)} more needed`:'';
-  return`<button class="pick" data-pick="${b.id}" ${why?'disabled':''}><span class="sw" style="background:${b.col}"></span><span class="pt"><b>${b.stages[0]}</b><small>Sells ${b.what} · grows into ${lc(b.stages[3])}${tag}${b.only?` · only in ${c.name}`:''}</small>${why?`<small class="no">${why}</small>`:''}</span><em>${fmt(cost)}</em></button>`}).join('')).join('');
+  return`<button class="pick" data-pick="${b.id}" ${why?'disabled':''}><span class="sw" style="background:${b.col}"></span><span class="pt"><b>${b.stages[0]}</b><small>${sellW(b)[2]} ${sellWhat(b)} · grows into ${lc(b.stages[3])}${tag}${b.only?` · only in ${c.name}`:''}</small>${why?`<small class="no">${why}</small>`:''}</span><em>${fmt(cost)}</em></button>`}).join('')).join('');
  const nx=CITIES.find(x=>x.max>c.max);
  box.innerHTML=`<h2>Open a business in ${c.name}</h2><p>Pick what you want to run. Bigger businesses cost more and earn more.</p><label>Neighborhood</label><div class="seg pseg">${hb}</div>${groups}${lockTease(chn,cnx,'businesses')}${nx?`<p class="hint" style="margin-top:12px">${TIERN[c.max+1]} businesses unlock in ${cityOf(nx.id).name}.</p>`:''}<div class="acts" style="margin-top:14px"><button class="btn ghost" data-x>Cancel</button></div>`;
 }
@@ -2127,7 +2138,7 @@ function update(){
   const r=calc(b,st),f=k=>el.querySelector(`[data-f=${k}]`);
   f('pf').textContent=(r.profit>=0?'+':'')+fmt(r.profit)+'/day';f('pf').className='pf '+(r.profit>=0?'pos':'neg');
   f('bar').style.width=Math.min(100,r.dem/Math.max(r.dem,r.cap)*100)+'%';f('m').classList.toggle('full',r.lost>.05*r.cap);
-  f('mt').textContent=`Selling ${num(r.sales)} of ${num(r.dem)} ${b.what} wanted`+(r.lost>.05*r.cap?` · ${num(r.lost)} turned away`:` · room for ${num(r.cap-r.sales)} more`);
+  f('mt').textContent=`${sellW(b)[0]} ${num(r.sales)} of ${num(r.dem)} ${sellWhat(b)} ${sellW(b)[1]}`+(r.lost>.05*r.cap?` · ${num(r.lost)} turned away`:` · room for ${num(r.cap-r.sales)} more`);
   f('pr').textContent=fmt(b.unit*STARX**stars(st.lvl)*st.price);f('st').textContent=st.staff;
   const sl=el.querySelector('[data-a=price]');if(st.mgr&&document.activeElement!==sl)sl.value=st.price;
   el.querySelector('[data-a=hire]').disabled=S.cash<hireCost(b,st)||st.staff>=99;el.querySelector('[data-a=fire]').disabled=st.staff<=1;
@@ -2252,7 +2263,7 @@ function issues(b,st,r){
  const o=[],uP=p=>fmt(b.unit*STARX**stars(st.lvl)*p),M=modsFor(st);
  if(r.profit<0)o.push([2,'Losing money every day']);
  if(!st.mgr){const bp=bestPrice(b,st),g=calc(b,st,bp).profit-r.profit;if(g>Math.max(1,Math.abs(r.profit)*.08))o.push([1,`Price is too ${bp>st.price?'low':'high'}: ${uP(bp)} would add ${fmt(g)}/day`])}
- if(r.lost>.15*r.dem)o.push([1,`Turning away ${num(r.lost)} ${b.what} a day: hire a crew`]);
+ if(r.lost>.15*r.dem)o.push([1,`Turning away ${num(r.lost)} ${sellWhat(b)} a day: hire a crew`]);
  else if(st.staff>1&&r.util<.55)o.push([1,`Crews are standing around: let one go`]);
  if(r.profit>=0&&r.rev>0&&r.profit/r.rev<.12)o.push([1,'Thin margin: costs eat most of the sales']);
  if(M.d<1||M.u<1||M.c>1)o.push([1,'An event is hurting it right now']);
