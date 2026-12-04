@@ -131,7 +131,7 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 .pan.caught{text-align:center;border:2px solid var(--red);margin:8px 0 12px}.cico{font-size:44px}.pan.caught h3{margin:4px 0 6px}.pan.caught .btn small{display:block;font-weight:500;font-size:12px;opacity:.8}.pan.caught .acts .btn{min-height:56px}
 
 .bjhands{display:flex;gap:10px 14px;flex-wrap:wrap;justify-content:center}.bjh{padding:6px 4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;transition:box-shadow .2s,opacity .2s}.bjh.cur{box-shadow:0 0 0 2px #ffd66b;background:rgba(0,0,0,.18)}.bjh.won{box-shadow:0 0 0 2px #7dffb5}.bjh.lost{opacity:.6}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}.chips .cbet{color:var(--ink);font-size:18px;display:block}.cclr{min-height:40px;padding:0 14px}.chint{margin:-6px 0 8px;font-size:12px}
 .chip{--c:#e6261f;width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:12px;background:radial-gradient(circle,var(--c) 0 52%,#fff 53% 58%,var(--c) 59%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.0),0 0 0 3px var(--c),0 3px 6px rgba(0,0,0,.3);background-image:radial-gradient(circle,var(--c) 0 50%,transparent 51%),repeating-conic-gradient(#fff 0 12deg,var(--c) 12deg 45deg);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .chip[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #ffd66b,0 6px 12px rgba(0,0,0,.35)}
 .felt.vp .ptab{border-collapse:collapse;font-size:13px;min-width:220px;background:rgba(0,0,0,.25);border-radius:10px;overflow:hidden}.ptab td{padding:3px 12px}.ptab td+td{text-align:right;font-weight:700;color:#ffd66b}.ptab tr.hit{background:#ffd66b;color:#14161a}.ptab tr.hit td{color:#14161a}
@@ -2633,11 +2633,13 @@ const newCard=()=>({r:1+Math.floor(Math.random()*13),s:Math.floor(Math.random()*
 const deck52=()=>{const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
 const cardHTML=(c,down,i=0)=>down||!c?`<span class="pc back" data-k="b${i}" style="--i:${i}"></span>`:`<span class="pc${c.s===1||c.s===2?' red':''}" data-k="${c.r}-${c.s}" style="--i:${i}"><b>${RANKS[c.r]}<small>${SUITS[c.s]}</small></b><i${c.r>10?' class="face"':''}>${c.r>10?['♞','♛','♚'][c.r-11]:SUITS[c.s]}</i><b class="flip">${RANKS[c.r]}<small>${SUITS[c.s]}</small></b></span>`;
 function chipVals(){const v=[];for(let k=1;k<16;k++)for(const m of[1,5]){const x=m*10**k;if(x<=S.cash)v.push(x)}return v.slice(-6)}
-function betNow(){const v=chipVals();if(!v.length)return 0;if(!S.cb||S.cb>S.cash)S.cb=v[0];return S.cb}
+/* Chips add up: each tap adds that chip to the bet. The first tap after a reset (or after the bet was set for you) starts a new bet. */
+function betNow(){const v=chipVals();if(!v.length)return 0;if(!S.cb||S.cb>S.cash){S.cb=v[0];S.cbAuto=1}return S.cb}
+function chipAdd(x){betNow();S.cb=S.cbAuto?x:Math.min(S.cash,S.cb+x);S.cbAuto=0}
 const chipLbl=x=>{for(const[v,u]of[[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(x>=v)return'$'+(+(x/v).toFixed(1))+u;return'$'+Math.round(x)};
 const CHIPC=['#e6261f','#2f7bff','#2bd38a','#14161a','#9b5cff','#ffb400'];
 function chipsHTML(){const v=chipVals(),b=betNow();if(!v.length)return'<p class="hint">You need at least $10 to play.</p>';
- return`<div class="chips"><span>Bet</span>${v.map((x,i)=>`<button class="chip" style="--c:${CHIPC[i%6]}" data-chip="${x}" aria-pressed="${b===x}">${chipLbl(x)}</button>`).join('')}</div>`}
+ return`<div class="chips"><span>Bet <b class="cbet">${fmt(b)}</b></span>${v.map((x,i)=>`<button class="chip" style="--c:${CHIPC[i%6]}" data-chip="${x}" aria-label="Add ${chipLbl(x)}">${chipLbl(x)}</button>`).join('')}${S.cbAuto?'':`<button class="btn ghost cclr" data-chipclr>Reset</button>`}</div><p class="hint chint">Tap chips to add them up. Reset to start over.</p>`}
 function casPay(bet,ret){const C=cas().st,net=ret-bet;if(bet>0)hap(net>=bet*2?'big':net>0?'win':net<0?'bad':'ok');S.cash+=ret;C.hands++;if(net>=0)C.won+=net;else C.lost-=net;if(net>C.big)C.big=net;stat().casino=(stat().casino||0)+net}
 /* blackjack: dealer stands on 17, blackjack pays 3 to 2, double on any two cards, split pairs up to four hands */
 const bjv=h=>{let t=0,a=0;for(const c of h){t+=c.r===1?11:c.r>10?10:c.r;if(c.r===1)a++}while(t>21&&a){t-=10;a--}return t};
@@ -2900,7 +2902,7 @@ $('#casino').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(d.csub){S.csub=d.csub;renderCas();return}
  if(t.hasAttribute('data-cdoor')){setPage('uw');window.scrollTo({top:0});save();return}
  if(d.ch){chStart(d.ch)}else if(d.cha!=null)chAnswer(+d.cha);else if(t.hasAttribute('data-chn'))chTiming();else if(t.hasAttribute('data-chx'))delete cas().ch;else if(d.cg)chCaught(d.cg);
- else  if(d.chip){S.cb=+d.chip}
+ else  if(d.chip){chipAdd(+d.chip)}else if(t.hasAttribute('data-chipclr')){S.cb=0}
  else if(d.bj){({deal:bjDeal,hit:bjHit,stand:bjStand,double:bjDouble,split:bjSplit})[d.bj]()}
  else if(d.pks!=null)pkSit(+d.pks);else if(d.pkm)pkMove(d.pkm);else if(t.hasAttribute('data-pkd'))pkDeal();else if(t.hasAttribute('data-pkr'))pkRebuy();else if(t.hasAttribute('data-pkl'))pkLeave();
  else if(d.rl)rlPlace(d.rl);else if(t.hasAttribute('data-rlspin'))rlSpin();else if(t.hasAttribute('data-rlclear'))rlClear();
