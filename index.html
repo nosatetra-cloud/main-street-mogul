@@ -601,7 +601,7 @@ const ukey=st=>st.c+':'+st.lot;
 const wageM=()=>1;
 const rate=()=>.0015;
 /* Each upgrade level costs UPG times the last. Higher = slower snowball in the mid and late game. */
-const UPG=1.26;
+const UPG=1.22;
 const upCost=(b,st)=>b.up*K(st)*UPG**(st.lvl-1);
 const hireCost=(b,st)=>b.wage*10*K(st);
 const mgrCost=(b,st)=>b.wage*4*K(st);
