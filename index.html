@@ -451,7 +451,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const OFFMAX=2*3600,OFFDAYS=120;
 // RY: yearly money rates (rent, dividends, upkeep, price drift) are spread over 48 days, which keeps the economy's balance.
 // The calendar itself is real: 365 days, 366 in leap years (see cal()).
-const DAYSEC=7.5,RY=48,STAR=10,STARX=1.6,MAXR=4;
+const DAYSEC=5,RY=48,STAR=10,STARX=1.6,MAXR=4;
 const BASE=[
  {id:'lemon',stages:['Lemonade stand','Juice cart','Juice bar','Smoothie chain'],cost:0,unit:2,demand:55,cap:34,wage:16,rent:7,up:60,col:'#ffb400',what:'cups'},
  {id:'truck',stages:['Taco truck','Taco stand','Taqueria','Taco chain'],cost:4000,unit:4,demand:52,cap:33,wage:31,rent:13,up:1000,col:'#e6261f',what:'tacos'},
