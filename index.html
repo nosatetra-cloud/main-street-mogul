@@ -502,6 +502,7 @@ const EXTRA=[
  ,{id:'bank',ref:'studio',ux:6,stages:['Credit union','Bank','National bank','Global bank'],col:'#14532d',what:'loans',req:{smarts:65,fame:30}}
  ,{id:'itco',ref:'studio',ux:3,stages:['IT help desk','IT services firm','IT company','IT giant'],col:'#0077b6',what:'contracts',req:{smarts:65}}
  ,{id:'hospital',ref:'park',ux:15,stages:['Walk-in clinic','Private hospital','Hospital group','Healthcare giant'],col:'#d90429',what:'patients',req:{smarts:60}}
+ ,{id:'spirits',ref:'cars',ux:.002,stages:['Home still','Craft distillery','Spirits brand','Global spirits house'],col:'#a0522d',what:'bottles',req:{age:21}}
  ,{id:'dispensary',ref:'gym',ux:.5,stages:['Cannabis delivery','Dispensary','Dispensary chain','Cannabis empire'],col:'#3a7d44',what:'orders',req:{age:21}}
  ,{id:'casino',ref:'park',ux:2,stages:['Card room','Casino','Casino resort','Gaming empire'],col:'#7b2cbf',what:'bets',req:{fame:45}}
  ,{id:'esports',ref:'studio',ux:.6,stages:['Esports team','Esports club','Esports league','Esports empire'],col:'#ff006e',what:'tickets',req:{fame:35}}
@@ -553,7 +554,7 @@ const CITIES=[
  {id:'tokyo',hoods:['Old Alley','Neon Row','Bayfront'],name:'Tokyo',size:'Megacity',note:'Games, theme parks and streaming are huge. Coffee culture too.',K:250,max:5,fee:6e8,req:{fame:65},m:{studio:1.8,park:1.4,stream:1.3,coffee:1.3},rent:1.3},
  {id:'nyc',hoods:['Warehouse Row','Gallery Street','Harbor Yards'],name:'New York',size:'The biggest market on earth',note:'Everything sells 20% better, if you can afford the rent.',K:1000,max:5,fee:1.2e10,req:{fame:80},m:{'*':1.2},rent:1.5}
 ];
-for(const[c,m]of[['chicago',{construct:1.3,factory:1.3,taxi:1.2}],['la',{esports:1.3,casino:1.2,itco:1.2,dispensary:1.4}],['london',{bank:1.4,auction:1.5,shipping:1.3,taxi:1.3}],['sf',{itco:1.5,ev:1.5,pharma:1.3,dispensary:1.3}],['tokyo',{robotics:1.5,esports:1.6,telecom:1.3,taxi:1.3}],['nyc',{exchange:1.5,bank:1.3,hospital:1.2}]])Object.assign(CITIES.find(x=>x.id===c).m,m);
+for(const[c,m]of[['chicago',{construct:1.3,factory:1.3,taxi:1.2}],['la',{esports:1.3,casino:1.2,itco:1.2,dispensary:1.4}],['london',{spirits:1.3,bank:1.4,auction:1.5,shipping:1.3,taxi:1.3}],['sf',{itco:1.5,ev:1.5,pharma:1.3,dispensary:1.3}],['tokyo',{spirits:1.2,robotics:1.5,esports:1.6,telecom:1.3,taxi:1.3}],['nyc',{exchange:1.5,bank:1.3,hospital:1.2}]])Object.assign(CITIES.find(x=>x.id===c).m,m);
 const EDU=['High school','Business certificate','Business degree','MBA'],EDUC=[0,2000,20000,150000],EDUS=[0,10,12,12];
 const HOME=['a room at your parents’','an apartment','a house','a mansion'],HOMEC=[0,50000,5e5,1e7],HOMEH=[0,6,8,10],HOMEF=[0,0,5,15];
 const FIRST=['Maya','Leo','Ava','Kai','Noor','Theo','Zara','Eli','Rosa','Omar','June','Felix','Ines','Sami','Lena','Jonah','Priya','Mateo','Iris','Remy','Ada','Cole','Mina','Ezra'];
@@ -904,7 +905,7 @@ const ICO={
  ai:`<rect x="-9" y="-9" width="18" height="18" rx="3" fill="${K1}"/><rect x="-5" y="-5" width="10" height="10" rx="2" fill="#9b8cff"/><path d="M-5-12v3M0-12v3M5-12v3M-5 9v3M0 9v3M5 9v3M-12-5h3M-12 0h3M-12 5h3M9-5h3M9 0h3M9 5h3" stroke="${K1}" stroke-width="1.6"/>`,
  space:`<path d="M0-12q6 6 6 16h-12q0-10 6-16z" fill="#f1f2f4" stroke="${K1}"/><circle cy="-2" r="2.4" fill="#5b7cfa"/><path d="M-6 2l-4 7h4zM6 2l4 7h-4z" fill="#e6261f"/><path d="M-2 4l2 6 2-6" fill="#ffb400"/>`
 };
-Object.assign(STY,{taxi:'shop',construct:'shop',auction:'shop',factory:'plant',shipping:'plant',oil:'plant',ev:'plant',robotics:'plant',bank:'office',itco:'office',exchange:'office',pharma:'office',telecom:'office',hospital:'hotel',dispensary:'shop',casino:'venue',esports:'venue'});
+Object.assign(STY,{taxi:'shop',construct:'shop',auction:'shop',factory:'plant',shipping:'plant',oil:'plant',ev:'plant',robotics:'plant',bank:'office',itco:'office',exchange:'office',pharma:'office',telecom:'office',hospital:'hotel',dispensary:'shop',spirits:'plant',casino:'venue',esports:'venue'});
 for(const m of MRG)STY[m.id]='office';
 Object.assign(ICO,{
  taxi:`<path d="M-12 5v-5l3-1 3-5h12l4 5h2q1 0 1 2v4z" fill="#f2c200" stroke="${K1}"/><rect x="-3" y="-10" width="7" height="4" rx="1" fill="${K1}"/><circle cx="-6" cy="5" r="2.6" fill="${K1}"/><circle cx="7" cy="5" r="2.6" fill="${K1}"/>`,
@@ -913,6 +914,7 @@ Object.assign(ICO,{
  shipping:`<path d="M-13 3h26l-4 7h-18z" fill="#1d5c96" stroke="${K1}"/><rect x="-9" y="-5" width="7" height="8" fill="#e63946" stroke="${K1}" stroke-width=".8"/><rect x="-2" y="-5" width="7" height="8" fill="#ffb400" stroke="${K1}" stroke-width=".8"/><rect x="-5" y="-12" width="7" height="7" fill="#00a05a" stroke="${K1}" stroke-width=".8"/>`,
  bank:`<path d="M-12-4l12-7 12 7z" fill="#d4a017" stroke="${K1}"/><path d="M-9-3v10M-3-3v10M3-3v10M9-3v10" stroke="${K1}" stroke-width="2.4"/><rect x="-12" y="7" width="24" height="3" fill="${K1}"/>`,
  itco:`<rect x="-11" y="-11" width="22" height="7" rx="1.5" fill="#2f3b52"/><rect x="-11" y="-2" width="22" height="7" rx="1.5" fill="#2f3b52"/><rect x="-11" y="7" width="22" height="5" rx="1.5" fill="#2f3b52"/><circle cx="7" cy="-7.5" r="1.4" fill="#00e676"/><circle cx="7" cy="1.5" r="1.4" fill="#00e676"/><path d="M-8-7.5h8M-8 1.5h8" stroke="#9fd3ff" stroke-width="1.4"/>`,
+ spirits:`<path d="M-3-12h6v5q4 2 4 7v12h-14V0q0-5 4-7z" fill="#c8782e" stroke="${K1}" stroke-width="1.1"/><rect x="-3.6" y="-14" width="7.2" height="3" rx=".8" fill="#3b2414" stroke="${K1}" stroke-width=".8"/><rect x="-5" y="1" width="10" height="7" rx="1" fill="#f4e7c0" stroke="${K1}" stroke-width=".7"/><path d="M-3 4.5h6" stroke="#a0522d" stroke-width="1.2"/><path d="M-5-1q1-3 3-5" stroke="#fff" stroke-width="1" opacity=".5" fill="none"/>`,
  dispensary:`<path d="M0 11V-2" stroke="${K1}" stroke-width="1.4"/>${[-70,-35,0,35,70].map((a,i)=>`<ellipse cx="0" cy="${i===2?-6:-5}" rx="2.6" ry="${i===2?7.5:i%4?6.5:5}" transform="rotate(${a} 0 2)" fill="#3a9d4a" stroke="${K1}" stroke-width=".8"/>`).join('')}<rect x="-9" y="9" width="18" height="3" rx="1" fill="#3a7d44" stroke="${K1}" stroke-width=".8"/>`,
  hospital:`<rect x="-11" y="-11" width="22" height="22" rx="4" fill="#fff" stroke="${K1}"/><path d="M-3-7h6v4h4v6h-4v4h-6v-4h-4v-6h4z" fill="#d90429"/>`,
  casino:`<rect x="-10" y="-10" width="20" height="20" rx="4" fill="#fff" stroke="${K1}" stroke-width="1.2" transform="rotate(12)"/><circle cx="-4" cy="-4" r="2" fill="${K1}"/><circle cx="4" cy="4" r="2" fill="${K1}"/><circle cx="0" cy="0" r="2" fill="#e6261f"/>`,
