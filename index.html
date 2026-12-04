@@ -90,6 +90,7 @@ body.me-page .street,body.me-page #hoods,body.me-page main,body.me-page #tabs{di
 .wbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 10px;background:var(--line)}.wbar i{display:block;min-width:2px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:baseline}
 .rep .kv small{color:var(--mut);font-weight:600;margin-left:4px}
+.orders{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.ordr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}.ordr>span{font-weight:800;min-width:52px}.ordr .seg{margin:0}.ordr .seg button{padding:0 10px}.ordr.auto{margin:-2px 0 10px}.ordr.auto>span{font-size:14px}.ordr .btn{min-height:40px;padding:0 12px}
 .mectl{display:flex;flex-wrap:wrap;gap:8px 12px;margin:6px 0 10px}.mectl .seg button{padding:0 14px;min-height:40px}
 .blist{display:flex;flex-direction:column;gap:8px}
 .brow{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr));gap:4px 12px;align-items:center;text-align:left;width:100%;background:var(--bg);color:inherit;border:1.5px solid var(--line);border-left-width:5px;border-left-color:var(--green);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums;cursor:pointer}
@@ -791,7 +792,7 @@ function stepDay(offline){
   if(st.mgr){if(S.day%7===0)mgrStaff(b,st);st.price=bestPrice(b,st)}
   st.last=calc(b,st).profit;tot+=st.last}
  const bz=tot;if(S.ipo){const sh=Math.max(0,bz)*(1-S.ipo.own);tot-=sh;S.ipo.paid=(S.ipo.paid||0)+sh}
- stepIslands(offline);stepMarket(offline);stepOpts(offline);sbStep(offline);uwStep(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
+ stepIslands(offline);stepMarket(offline);stepOrders(offline);stepOpts(offline);sbStep(offline);uwStep(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
  S.cash+=tot;S.lastDay=tot;S.yr+=tot;S.day++;
  perkRefresh();calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
  if(S.cash<0){S.loan-=S.cash;S.cash=0;if(!offline&&!(S.day-(S.lastShort||-99)<15)){S.lastShort=S.day;log('Losing money. The bank is covering shortfalls with a loan.');toast('You are losing money','Check crews and prices: a business in red costs more than it earns.','bad')}}
@@ -2429,9 +2430,32 @@ const impact=(s,n)=>n/s.sh;
 function maxBuy(tk){const s=SBY[tk],q=mkt().q[tk],h=port()[tk],room=Math.floor(s.sh*MAXOWN-(h?h.n:0));let n=Math.floor(S.cash/(q.p*BUYF));for(let i=0;i<4;i++)n=Math.floor(S.cash/(q.p*BUYF*(1+.4*impact(s,n))));return Math.max(0,Math.min(n,room))}
 const buyCostS=(tk,n)=>{const s=SBY[tk];return n*mkt().q[tk].p*BUYF*(1+.4*impact(s,n))};
 const sellGetS=(tk,n)=>{const s=SBY[tk];return n*mkt().q[tk].p*SELLF*Math.max(.2,1-.4*impact(s,n))};
-function buyStock(tk,n){const s=SBY[tk],q=mkt().q[tk];n=Math.min(n,maxBuy(tk));if(n<1)return;const c=buyCostS(tk,n);S.cash-=c;const P=port(),h=P[tk]||(P[tk]={n:0,c:0});h.n+=n;h.c+=c;q.p*=1+.4*impact(s,n);ist().trades++;log(`Bought ${num(n)} shares of ${s.name} for ${fmt(c)}.`)}
+function buyStock(tk,n){const s=SBY[tk],q=mkt().q[tk];n=Math.min(n,maxBuy(tk));if(n<1)return;const c=buyCostS(tk,n);S.cash-=c;const P=port(),h=P[tk]||(P[tk]={n:0,c:0});h.n+=n;h.c+=c;q.p*=1+.4*impact(s,n);if(S.autoStop&&!h.tr)setStop(tk,S.autoStop);ist().trades++;log(`Bought ${num(n)} shares of ${s.name} for ${fmt(c)}.`)}
 function sellStock(tk,n){const s=SBY[tk],q=mkt().q[tk],P=port(),h=P[tk];if(!h)return;n=Math.min(n,freeShares(tk));if(n<1)return;const g=sellGetS(tk,n),basis=h.c*n/h.n;S.cash+=g;ist().real+=g-basis;h.c-=basis;h.n-=n;if(h.n<1)delete P[tk];q.p=Math.max(.01,q.p*(1-.4*impact(s,n)));ist().trades++;log(`Sold ${num(n)} shares of ${s.name} for ${fmt(g)} (${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))}).`);if(!offlineToast)toast(g>=basis?'Shares sold at a profit':'Shares sold at a loss',`${s.name}: ${g-basis>=0?'+':'−'}${fmt(Math.abs(g-basis))} compared with what you paid.`,g>=basis?'good':'bad')}
 let offlineToast=false;
+/* ---------- auto-sell orders: stop-loss (fixed or trailing) and take-profit ----------
+   h.tr = stop distance (0.1 = 10%), h.sl = stop price, h.pk = highest price seen, h.fx = fixed (not trailing),
+   h.tpf = take-profit gain, h.tp = target price. Checked once a day after prices move, also while away.
+   A big overnight drop sells at the new price, which can be below the stop. */
+const STOPS=[0,.05,.1,.15,.25],TPS=[0,.1,.25,.5,1];let awaySold=null;
+function setStop(tk,f){const h=port()[tk];if(!h)return;if(!f){delete h.tr;delete h.sl;delete h.pk;return}const p=mkt().q[tk].p;h.tr=f;h.pk=p;h.sl=p*(1-f)}
+function setTP(tk,f){const h=port()[tk];if(!h)return;if(!f){delete h.tpf;delete h.tp;return}h.tpf=f;h.tp=mkt().q[tk].p*(1+f)}
+function stepOrders(offline){const P=port(),M=mkt();
+ for(const tk in P){const h=P[tk],p=M.q[tk].p;if(!h.tr&&!h.tp)continue;
+  if(h.tr&&!h.fx&&p>h.pk){h.pk=p;h.sl=Math.max(h.sl,p*(1-h.tr))}
+  const hitT=h.tp&&p>=h.tp,hitS=h.sl&&p<=h.sl;if(!hitT&&!hitS)continue;
+  const n=freeShares(tk);if(n<1)continue;const s=SBY[tk],c0=S.cash,basis=h.c*n/h.n;
+  offlineToast=true;sellStock(tk,n);offlineToast=false;const pl=S.cash-c0-basis,why=hitT?'Take-profit':h.fx?'Stop-loss':'Trailing stop';
+  log(`${why} sold your ${s.name} shares at $${fmtP(p)}.`);
+  if(offline){if(awaySold)awaySold.push(`${s.tk} ${pl>=0?'+':'−'}${fmt(Math.abs(pl))}`)}
+  else toast(`${why}: sold ${s.tk}`,`${num(n)} shares of ${s.name} sold at $${fmtP(p)}: ${pl>=0?'+':'−'}${fmt(Math.abs(pl))} compared with what you paid.`,pl>=0?'good':'bad')}}
+function ordersHTML(s,h){const tk=s.tk,on=h.tr||0,tp=h.tpf||0,fs=freeShares(tk);
+ const seg=(arr,cur,attr,lab)=>`<div class="seg">${arr.map(f=>`<button data-${attr}="${tk}|${f}" aria-pressed="${cur===f}">${f?lab(f):'Off'}</button>`).join('')}</div>`;
+ let st=[];if(on)st.push(`Sells ${fs<h.n?'your free':'all'} ${num(fs)} shares if the price falls to <b>$${fmtP(h.sl)}</b>${h.fx?'.':`. The stop follows the price up, ${Math.round(on*100)}% below the highest it has reached, to lock in gains.`}`);
+ if(tp)st.push(`Sells at <b>$${fmtP(h.tp)}</b> or higher to take your profit.`);
+ return`<div class="orders"><div class="ordr"><span>Stop</span>${seg(STOPS,on,'sstop',f=>'−'+Math.round(f*100)+'%')}${on?`<div class="seg"><button data-sfix="${tk}" aria-pressed="${!h.fx}">Trailing</button><button data-sfix="${tk}" aria-pressed="${!!h.fx}">Fixed</button></div>`:''}</div>
+ <div class="ordr"><span>Target</span>${seg(TPS,tp,'stp',f=>'+'+Math.round(f*100)+'%')}</div>
+ <p class="hint">${st.length?st.join(' '):'Set a stop to sell automatically if the price drops, or a target to cash out on a rise. Orders work every day, even while you are away.'}${on?' After a sudden crash the sale happens at the new price, which can be below your stop.':''}</p></div>`}
 
 /* ---------- stock options: calls, puts and covered calls ---------- */
 // Priced with Black-Scholes on each stock's own daily swings. Buy at +5%, sell back at −5%.
@@ -2511,10 +2535,11 @@ function stocksHTML(){
  let list=STK.filter(s=>f==='all'||(f==='mine'?P[s.tk]:s.size===f));
  list.sort(so==='move'?(a,b)=>Math.abs(chg(M.q[b.tk].p,M.q[b.tk].o))-Math.abs(chg(M.q[a.tk].p,M.q[a.tk].o)):so==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>ord[a.size]-ord[b.size]||capOf(b)-capOf(a));
  const row=s=>{const q=M.q[s.tk],h=P[s.tk],c=chg(q.p,q.o),open=isel===s.tk;
-  return`<div class="srow${open?' open':''}${h?' mine':''}"><button class="shead" data-stk="${s.tk}" aria-expanded="${open}"><span class="tk"><b>${s.tk}</b> <span class="hint">${SIZES[s.size].n}</span><small>${esc(s.name)}${h?` · you own ${num(h.n)}`:''}</small></span><span class="spk">${spark(q.h.slice(-30),80,28)}</span><span class="px"><b>${fmt(q.p)}</b>${pctS(c)}</span></button>${open?stockDetail(s):''}</div>`};
+  return`<div class="srow${open?' open':''}${h?' mine':''}"><button class="shead" data-stk="${s.tk}" aria-expanded="${open}"><span class="tk"><b>${s.tk}</b> <span class="hint">${SIZES[s.size].n}</span><small>${esc(s.name)}${h?` · you own ${num(h.n)}${h.tr?` · stop $${fmtP(h.sl)}`:''}${h.tp?` · target $${fmtP(h.tp)}`:''}`:''}</small></span><span class="spk">${spark(q.h.slice(-30),80,28)}</span><span class="px"><b>${fmt(q.p)}</b>${pctS(c)}</span></button>${open?stockDetail(s):''}</div>`};
  return`<div class="pstats"><div><span>Your stocks</span><b>${fmt(pv)}</b></div><div><span>Today</span><b class="${today>=0?'pos':'neg'}">${today>=0?'+':'−'}${fmt(Math.abs(today))}</b></div><div><span>Gain on what you paid</span><b class="${pv-basis>=0?'pos':'neg'}">${pv-basis>=0?'+':'−'}${fmt(Math.abs(pv-basis))}</b></div><div><span>Dividends</span><b class="pos">+${fmt(divDay())}/day</b></div><div><span>MSX 50 index</span><b>${Math.round(ix[ix.length-1]).toLocaleString()}</b> ${pctS(ixc)}</div></div>
  <p class="hint">50 companies, from steady giants that pay dividends to penny stocks that can double or halve in a week. Buying a lot at once pushes the price up, and you can own at most a quarter of any company. Prices move every day, even while you are away.</p>
  <div class="mectl"><div class="seg">${[['all','All'],['mine','Mine'],['mega','Giant'],['large','Large'],['mid','Mid'],['small','Small'],['penny','Penny']].map(([v,l])=>`<button data-sfilt="${v}" aria-pressed="${f===v}">${l}</button>`).join('')}</div><div class="seg">${[['size','Biggest'],['move','Movers'],['name','A–Z']].map(([v,l])=>`<button data-ssort="${v}" aria-pressed="${so===v}">${l}</button>`).join('')}</div></div>
+ <div class="ordr auto"><span>Protect new buys</span><div class="seg">${STOPS.map(f=>`<button data-astop="${f}" aria-pressed="${(S.autoStop||0)===f}">${f?Math.round(f*100)+'% trailing':'Off'}</button>`).join('')}</div>${Object.keys(P).some(tk=>!P[tk].tr)&&S.autoStop?`<button class="btn ghost" data-astopall>Add to stocks I own</button>`:''}</div>
  ${optsPanel()}<div class="invcols"><div class="slist">${list.map(row).join('')||'<p class="hint">You don’t own any stocks yet. Tap a company to buy.</p>'}</div>
  <aside class="pan news"><h3>Market news</h3>${M.news.length?M.news.slice(0,8).map(n=>`<p class="${n.g?'pos':'neg'}"><span>Day ${n.d}</span>${esc(n.t)}</p>`).join(''):'<p class="hint">Quiet so far. News moves prices.</p>'}</aside></div>`;
 }
@@ -2525,7 +2550,7 @@ function stockDetail(s){
  <div class="sinfo"><div><span>Sector</span><b>${SECT[s.sec]}</b></div><div><span>Company value</span><b>${fmt(capOf(s))}</b></div><div><span>Dividend</span><b>${s.div?(s.div*100).toFixed(1)+'% a year':'None'}</b></div><div><span>Risk</span><b>${risk(s)}</b></div>
  ${h?`<div><span>You own</span><b>${num(h.n)} shares</b><small>${(h.n/s.sh*100).toFixed(h.n/s.sh<.01?3:1)}% of the company</small></div><div><span>Worth</span><b>${fmt(val)}</b><small class="${g>=0?'pos':'neg'}">${g>=0?'+':'−'}${fmt(Math.abs(g))} (${g>=0?'+':'−'}${Math.abs(g/h.c*100).toFixed(1)}%)</small></div>${s.div?`<div><span>Pays you</span><b class="pos">+${fmt(val*s.div/RY)}/day</b></div>`:''}`:''}</div>
  <div class="trade"><span>Buy</span>${bq.map(n=>`<button class="btn" data-sbuy="${s.tk}|${n}">${num(n)} <small>${fmt(buyCostS(s.tk,n))}</small></button>`).join('')}<button class="btn" data-sbuy="${s.tk}|${mx}" ${mx<1?'disabled':''}>Max ${mx>=1?num(mx):''} <small>${mx>=1?fmt(buyCostS(s.tk,mx)):'can’t afford one'}</small></button></div>
- ${h?`<div class="trade"><span>Sell</span>${sq.map(n=>`<button class="btn ghost" data-ssell="${s.tk}|${n}">${num(n)} <small>${fmt(sellGetS(s.tk,n))}</small></button>`).join('')}${fsh?`<button class="btn ghost" data-ssell="${s.tk}|${fsh}">All ${fsh<h.n?'free ':''}${num(fsh)} <small>${fmt(sellGetS(s.tk,fsh))}</small></button>`:''}</div>${fsh<h.n?`<p class="hint">${num(h.n-fsh)} shares are held for covered calls until they expire.</p>`:''}`:''}${optsDetail(s)}</div>`;
+ ${h?`<div class="trade"><span>Sell</span>${sq.map(n=>`<button class="btn ghost" data-ssell="${s.tk}|${n}">${num(n)} <small>${fmt(sellGetS(s.tk,n))}</small></button>`).join('')}${fsh?`<button class="btn ghost" data-ssell="${s.tk}|${fsh}">All ${fsh<h.n?'free ':''}${num(fsh)} <small>${fmt(sellGetS(s.tk,fsh))}</small></button>`:''}</div>${fsh<h.n?`<p class="hint">${num(h.n-fsh)} shares are held for covered calls until they expire.</p>`:''}${ordersHTML(s,h)}`:''}${optsDetail(s)}</div>`;
 }
 function vaultHTML(){
  const ms=Object.keys(METALS),v=metalValue(),basis=ms.reduce((a,k)=>a+mtl()[k].c,0),homes=props().filter(canVault),built=homes.filter(p=>p.vault!=null);
@@ -2834,6 +2859,11 @@ $('#inv').addEventListener('click',e=>{
  if(d.sfilt){S.sfilt=d.sfilt;renderInv();return}
  if(d.ssort){S.ssort=d.ssort;renderInv();return}
  if(d.stk){isel=isel===d.stk?null:d.stk;renderInv();return}
+ if(d.sstop){const[tk,f]=d.sstop.split('|');setStop(tk,+f);renderInv();return}
+ if(d.stp){const[tk,f]=d.stp.split('|');setTP(tk,+f);renderInv();return}
+ if(d.sfix){const h=port()[d.sfix];if(h&&h.tr){h.fx=t.textContent==='Fixed';if(!h.fx){const p=mkt().q[d.sfix].p;h.pk=Math.max(h.pk||p,p)}}renderInv();return}
+ if(d.astop){S.autoStop=+d.astop;renderInv();return}
+ if(t.hasAttribute('data-astopall')){for(const tk in port())if(!port()[tk].tr)setStop(tk,S.autoStop);renderInv();return}
  if(d.cx){csel=csel===d.cx?null:d.cx;renderInv();return}
  if(t.hasAttribute('data-mclaunch')){openLaunch();return}
  if(t.hasAttribute('data-goto-homes')){S.page='props';S.psub='homes';renderAll();scrollTo({top:0});return}
@@ -3727,7 +3757,7 @@ function start(data){
  if(!S.me||S.me.first==='You'&&!S.me.last){S.me=makeMe('You','',{});renderAll();ro.observe($('#chart'));createDialog();setInterval(tick,100);hook();return}
  /* Offline catch-up: earnings build evenly over the first OFFMAX seconds away (2 hours), up to OFFDAYS days, then stop. */
  const away=Math.max(0,(Date.now()-(S.seen||Date.now()))/1000),days=Math.floor(Math.min(away,OFFMAX)/OFFMAX*OFFDAYS);
- if(days>=1){const c0=S.cash;for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash.${away>OFFMAX?' Earnings stop after 2 hours away, so check in often.':' No ad required.'}`;$('#away').hidden=false}
+ if(days>=1){const c0=S.cash;awaySold=[];for(let i=0;i<days;i++)stepDay(true);$('#awayTxt').textContent=`While you were away, ${days} days passed: ${S.cash-c0>=0?'+':''}${fmt(S.cash-c0)} cash.${awaySold.length?` Your auto-sell orders sold ${awaySold.join(', ')}.`:''}${away>OFFMAX?' Earnings stop after 2 hours away, so check in often.':' No ad required.'}`;awaySold=null;$('#away').hidden=false}
  checkUnlocks(true);if(!S.achInit)checkAch(true);
  renderAll();ro.observe($('#chart'));drawChart();
  setInterval(tick,100);hook();
