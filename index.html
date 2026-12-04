@@ -80,6 +80,7 @@ body.items-page .street,body.items-page #hoods,body.items-page main,body.no-citi
 .views button{flex:1;max-width:220px;border:1.5px solid var(--ink);background:none;min-height:44px;font-weight:800;font-size:15px}
 .views button+button{border-left:0}.views button:first-child{border-radius:999px 0 0 999px}.views button:last-child{border-radius:0 999px 999px 0;border-left:0}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){.views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.views button,.views button+button,.views button:first-child,.views button:last-child{border:1.5px solid var(--ink);border-radius:999px;min-height:38px;max-width:none;font-size:12.5px!important;padding:0 4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #me{display:none;padding-top:8px;padding-bottom:40px}
 body.me-page #me{display:block}
 body.me-page .street,body.me-page #hoods,body.me-page main,body.me-page #tabs{display:none}
@@ -159,6 +160,22 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 .me{width:100%;display:flex;justify-content:center}.me .seat{min-width:180px;background:rgba(0,0,0,.3)}.me .hand.sm .pc{width:62px;height:88px}.me .hand.sm .pc+.pc{margin-left:6px}.me .hand.sm .pc i{font-size:30px}.me .hand.sm .pc b{font-size:15px}.me .hand.sm .pc b.flip{display:flex}
 .pkacts .btn{min-width:0;padding:0 8px;font-size:15px}
 @media(max-width:700px){.felt.pkf{border-radius:60px/40px;padding:12px 6px}.board .pc{width:46px;height:66px}.board .pc i{font-size:22px}.board .pc b{font-size:12px}.board .pc i.face{font-size:24px;margin:14px 8px}.board{gap:4px}.snm{font-size:11px}.sav{width:36px;height:36px;font-size:22px}}
+#uw{display:none;padding-top:8px;padding-bottom:40px}
+body.uw-page #uw{display:block}
+body.uw-page .street,body.uw-page #hoods,body.uw-page main,body.uw-page #tabs{display:none}
+#uw .sh h2{font-family:Georgia,serif;letter-spacing:.02em}
+.uwhero{display:flex;justify-content:center}.uwcard{max-width:560px;text-align:center;background:radial-gradient(ellipse at 50% 0,#3a1218,#12090b 70%);color:#eadfce;border:1.5px solid #6b1d26;border-radius:18px;padding:24px 20px;box-shadow:0 12px 30px rgba(0,0,0,.35)}.uwcard h2{font-family:Georgia,serif;margin:6px 0}.uwcard .hint{color:#b9a99a}.uwcard .btn small{display:block}
+.uwic{font-size:42px;line-height:1}.uwic.sm{font-size:26px;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;background:linear-gradient(160deg,#2a1216,#12090b);border:1px solid #6b1d26}
+.uwtop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:linear-gradient(135deg,#1b0d10,#2a1216);color:#eadfce;border:1.5px solid #6b1d26;border-radius:16px;padding:14px;margin-bottom:8px}.uwtop>div{display:flex;flex-direction:column;gap:3px;min-width:0}.uwtop span{font-size:13px;color:#b9a99a}.uwtop b{font-size:20px}.uwtop small{font-size:12px;color:#b9a99a}
+.uwtop .uwrank{font-family:Georgia,serif;font-size:20px;font-weight:800;color:#e9c46a}.uwrb,.uwhb{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.uwrb i,.uwhb i{display:block;height:100%;background:#e9c46a}.uwhb i{background:linear-gradient(90deg,#ffb400,#e6261f)}
+.uwq{margin-bottom:6px}.uwq .btn small{display:block;font-weight:500;font-size:12px;opacity:.8}.uwq .btn{min-height:54px}
+.uwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin:8px 0}.uwj{display:flex;flex-direction:column;gap:8px;background:var(--pan);border-radius:14px;padding:12px;border-left:3px solid #6b1d26}.uwj.locked{opacity:.55}.uwj .btn{margin-top:auto}
+.uwjh{display:flex;gap:10px;align-items:flex-start}.uwjh small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.uwjs{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mut);font-weight:700}.uwjs span:first-child{color:var(--green)}
+.uwj .acts{align-items:center;justify-content:space-between;margin-top:auto}.uwj .acts .btn{flex:0 0 auto}
+.uwmg{text-align:center;background:radial-gradient(ellipse at 50% 0,#3a1218,#12090b 70%);color:#eadfce;border:1.5px solid #6b1d26;border-radius:18px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}.uwmg .acts{width:100%;max-width:420px}
+.uwauto{display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-weight:700}.uwauto input{width:20px;height:20px}
+.fixb{color:#7b2cbf;font-weight:800}
+@media(max-width:700px){.uwtop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.uwtop>div:first-child{grid-column:1/-1}.uwg{grid-template-columns:minmax(0,1fr)}}
 #inv{display:none;padding-top:8px;padding-bottom:40px}
 body.inv-page #inv{display:block}
 body.inv-page .street,body.inv-page #hoods,body.inv-page main,body.inv-page #tabs{display:none}
@@ -387,7 +404,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
   </div>
 </header>
 <div class="banner band" id="away" hidden><span id="awayTxt"></span><button id="awayOk">Nice</button></div>
-<nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="casino" aria-pressed="false">Casino</button><button data-page="me" aria-pressed="false">Profile</button></nav>
+<nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="casino" aria-pressed="false">Casino</button><button data-page="uw" aria-pressed="false">Underworld</button><button data-page="me" aria-pressed="false">Profile</button></nav>
 <nav class="tabs band" id="tabs" aria-label="Your cities"></nav>
 <div class="street" aria-label="Your main street: one storefront per business"><svg id="street" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice"></svg><svg id="mov" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="movP"></g><g id="movC0"></g><g id="movC1"></g><g id="movF"></g></svg><div id="wx" aria-hidden="true"></div><div id="pops" aria-hidden="true"></div></div>
 <div class="hoods" id="hoods" aria-label="Neighborhoods on this street"></div>
@@ -419,6 +436,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 <section class="band props" id="items"></section>
 <section class="band props" id="inv"></section>
 <section class="band props" id="casino"></section>
+<section class="band props" id="uw"></section>
 <section class="band props" id="me"></section>
 <footer class="band"><span>No ads, no gems, no timers to wait out. Your save stays in this browser.</span><span class="fbtns"><button id="slotsBtn">Characters</button><button id="reset">Start over</button></span></footer>
 <button id="decFab" hidden></button>
@@ -739,7 +757,7 @@ function stepDay(offline){
   if(st.mgr){if(S.day%7===0)mgrStaff(b,st);st.price=bestPrice(b,st)}
   st.last=calc(b,st).profit;tot+=st.last}
  const bz=tot;if(S.ipo){const sh=Math.max(0,bz)*(1-S.ipo.own);tot-=sh;S.ipo.paid=(S.ipo.paid||0)+sh}
- stepIslands(offline);stepMarket(offline);stepOpts(offline);sbStep(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
+ stepIslands(offline);stepMarket(offline);stepOpts(offline);sbStep(offline);uwStep(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay();ist().div+=dv;tot+=dv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
  S.cash+=tot;S.lastDay=tot;S.yr+=tot;S.day++;
  perkRefresh();calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
  if(S.cash<0){S.loan-=S.cash;S.cash=0;if(!offline&&!(S.day-(S.lastShort||-99)<15)){S.lastShort=S.day;log('Losing money. The bank is covering shortfalls with a loan.');toast('You are losing money','Check crews and prices: a business in red costs more than it earns.','bad')}}
@@ -1942,16 +1960,16 @@ function debtEvent(d){const f=d.who,owed=d.back,court=d.contract?.95:.55,fee=Mat
   {l:'Hire a debt collector',n:`They keep 40% · 70% chance you get ${fmt(cut)}`,c:hire,e:{cash:-hire,st:{fame:-1},roll:[.7,{cash:cut,msg:`A collector got ${fmt(cut)} out of ${f}.`},{msg:`The collector couldn’t get anything from ${f}.`}]}},
   {l:'Take them to court',n:`Legal fees ${fmt(fee)} · ${Math.round(court*100)}% chance you win ${fmt(owed)} · −3 happiness`,c:fee,e:{cash:-fee,st:{happy:-3},roll:[court,{cash:owed,msg:`You won in court. ${f} paid ${fmt(owed)}.`},{st:{happy:-4},msg:`You lost the case against ${f}.`}]}},
   {l:'Let it go',n:`Forgive the ${fmt(d.amt)} · +3 happiness, +1 fame`,e:{st:{happy:3,fame:1},msg:`You forgave ${f}’s debt.`}}]}}
-function goonsEvent(d){const f=d.who,owed=d.back,hire=Math.max(500,Math.round(owed*.1)),fee=Math.max(200,Math.round(d.amt*.1)),court=d.contract?.95:.55;
+function goonsEvent(d){const f=d.who,owed=d.back,mu=uwCrew('muscle'),hire=mu?0:Math.max(500,Math.round(owed*.1)),fee=Math.max(200,Math.round(d.amt*.1)),court=d.contract?.95:.55;
  return{id:'debt2',day:S.day,t:`${f} still hasn’t paid you`,x:`The extra time is up and they still owe you ${fmt(owed)}. They’ve stopped answering your calls.`,o:[
-  {l:'Send some goons',n:`75% chance they get it all back · hurts happiness and fame, may upset your partner · 30% chance of legal trouble`,c:hire,e:{cash:-hire,goons:{who:f,owed}}},
+  {l:mu?'Send your crew':'Send some goons',n:mu?`Free · 95% chance they get it all back · +10 respect · small chance of legal trouble`:`75% chance they get it all back · hurts happiness and fame, may upset your partner · 30% chance of legal trouble`,c:hire,e:{cash:-hire,goons:{who:f,owed}}},
   {l:'Take them to court',n:`Legal fees ${fmt(fee)} · ${Math.round(court*100)}% chance you win ${fmt(owed)} · −3 happiness`,c:fee,e:{cash:-fee,st:{happy:-3},roll:[court,{cash:owed,msg:`You won in court. ${f} paid ${fmt(owed)}.`},{st:{happy:-4},msg:`You lost the case against ${f}.`}]}},
   {l:'Write it off',n:`The ${fmt(d.amt)} is gone · −2 happiness`,e:{st:{happy:-2},msg:`You wrote off ${f}’s debt.`}}]}}
-function goons(g){const m=S.me,out=[];
- if(Math.random()<.75){S.cash+=g.owed;out.push(`They got all ${fmt(g.owed)} back`)}else out.push('They came back empty-handed');
- m.happy=clamp(m.happy-8);m.fame=clamp(m.fame-4);
+function goons(g){const m=S.me,out=[],mu=uwCrew('muscle');if(mu)uwGain(10);
+ if(Math.random()<(mu?.95:.75)){S.cash+=g.owed;out.push(`They got all ${fmt(g.owed)} back`)}else out.push('They came back empty-handed');
+ m.happy=clamp(m.happy-(mu?2:8));m.fame=clamp(m.fame-(mu?1:4));
  if(m.partner&&Math.random()<.25){const p=m.partner;m.partner=null;m.married=false;m.happy=clamp(m.happy-12);out.push(`${p} found out and left you`);log(`${p} left you after hearing about the goons.`)}
- let legal=0;if(Math.random()<.3){legal=Math.max(1e4,Math.round(g.owed*.5));S.cash-=legal;m.fame=clamp(m.fame-8);S.mods.push({b:'*',d:.85,days:30,until:S.day+30,why:'Scandal: you were charged over the goons'});out.push(`police charged you: ${fmt(legal)} in fines and lawyers, and a scandal (−15% customers for 30 days)`);log(`Charged with intimidation over ${g.who}’s debt. Paid ${fmt(legal)}.`)}
+ let legal=0;if(Math.random()<(mu?.08:.3)){legal=Math.max(1e4,Math.round(g.owed*.5));S.cash-=legal;m.fame=clamp(m.fame-8);S.mods.push({b:'*',d:.85,days:30,until:S.day+30,why:'Scandal: you were charged over the goons'});out.push(`police charged you: ${fmt(legal)} in fines and lawyers, and a scandal (−15% customers for 30 days)`);log(`Charged with intimidation over ${g.who}’s debt. Paid ${fmt(legal)}.`)}
  log(`Goons went after ${g.who}. ${out[0]}.`);
  toast(out[0]==='They came back empty-handed'?'The goons failed':`Goons collected from ${g.who}`,out.join('; ')+'.',legal||out[0]==='They came back empty-handed'?'bad':'good')}
 function stepDebts(offline){
@@ -1962,7 +1980,7 @@ function stepDebts(offline){
 }
 
 function setPage(pg){S.page=pg;renderAll()}
-function pageSync(){const lk={me:'profile',props:'homes',items:'items',inv:'stocks',casino:'casino'};if(lk[S.page]&&!ul(lk[S.page]))S.page='biz';if(S.unew&&S.unew[S.page]){delete S.unew[S.page];applyUnlocks()}const pg=["props","items","me","inv","casino"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle("casino-page",pg==="casino");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg);if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();if(pg==="casino")renderCas();}
+function pageSync(){const lk={me:'profile',props:'homes',items:'items',inv:'stocks',casino:'casino',uw:'underworld'};if(lk[S.page]&&!ul(lk[S.page]))S.page='biz';if(S.unew&&S.unew[S.page]){delete S.unew[S.page];applyUnlocks()}const pg=["props","items","me","inv","casino","uw"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle("casino-page",pg==="casino");cl.toggle("uw-page",pg==="uw");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg);if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();if(pg==="casino")renderCas();if(pg==="uw")renderUw();}
 document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){setPage(b.dataset.page);window.scrollTo({top:0})}});
 document.getElementById('props').addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;const m=S.me;
@@ -2087,6 +2105,7 @@ function update(){
  $('#nw').textContent=fmt(netWorth());saving();renderHoods();renderSnd();for(const b of document.querySelectorAll('#props [data-cost],#items [data-cost]'))b.disabled=S.cash<+b.dataset.cost||b.dataset.block==='1';{const n=activeFx().length+(S.debts||[]).length;$('#fxCount').textContent=n?`· ${n} active`:''}if(S.page==='props'&&S.psub==='islands'&&islands().length&&S.day%3===0&&S.day!==lastIsleDraw){lastIsleDraw=S.day;renderProps()}
  if(S.page==="inv"&&!invHold&&S.day!==lastInvDraw)renderInv();
  if(S.page==="casino"&&S.csub==="sb"&&S.day!==lastCasDraw)renderCas();
+ if(S.page==="uw"&&S.day!==lastUwDraw&&!(S.uw&&S.uw.mg))renderUw();
  if(S.page==="me"&&!meHold&&S.day-lastMeDraw>=3){lastMeDraw=S.day;renderMe()}
  $('#loan').textContent=fmt(S.loan);$('#int').textContent=fmt(S.loan*rate());
  const av=Math.max(0,loanLimit()-S.loan),bAmt=Math.min(av,Math.max(1000,loanLimit()*.25));
@@ -2655,6 +2674,7 @@ function sbEnsure(){const G=sb();const up=G.games.filter(g=>g.day>S.day);
 function sbPlay(g){const L=LBY[g.lg],o=g.o;let sa,sbb;
  if(L.soc){const ps=l=>{let k=0,p=Math.exp(-l),s=p;const u=Math.random();while(u>s&&k<12){k++;p*=l/k;s+=p}return k};sa=ps(o.la);sbb=ps(o.lb)}
  else{const D=o.md+L.sdd*gauss(),T=Math.max(1,o.mt+L.sdt*gauss());sa=Math.max(0,Math.round((T+D)/2));sbb=Math.max(0,Math.round((T-D)/2));if(sa===sbb){if(D>=0)sa++;else sbb++}}
+ if(g.fix){const w=g.fix==='A';if(w?sa<=sbb:sbb<=sa){if(sa===sbb){if(w)sa++;else sbb++}else[sa,sbb]=[sbb,sa]}}
  return[sa,sbb]}
 function sbStep(offline){const G=sb();if(cas().heat)cas().heat=Math.max(0,cas().heat-3);let won=0,lost=0,n=0;
  for(const g of G.games.filter(g=>g.day<=S.day)){const[a,b]=sbPlay(g),tot=a+b;g.sc=[a,b];
@@ -2667,7 +2687,7 @@ const pickName=(g,p)=>p==='A'?g.a:p==='B'?g.b:p==='D'?'Draw':p==='O'?`Over ${g.o
 function sbBet(gid,p){const G=sb(),g=G.games.find(x=>x.id===gid),b=betNow();if(!g||g.day<=S.day||!b||S.cash<b)return;S.cash-=b;G.bets.push({gid,pick:p,amt:b,dec:g.o[p]});toast('Bet placed',`${fmt(b)} on ${pickName(g,p)} at ${amOdds(g.o[p])}. Pays ${fmt(b*g.o[p])} if it wins.`,'good')}
 function sbHTML(){sbEnsure();const G=sb(),when=d=>d-S.day===1?'Tomorrow':`In ${d-S.day} days`;
  const btn=(g,p,l)=>{const mine=G.bets.filter(x=>x.gid===g.id&&x.pick===p).reduce((a,x)=>a+x.amt,0);return`<button class="odd${mine?' on':''}" data-sb="${g.id}|${p}"><span>${l}</span><b>${amOdds(g.o[p])}</b>${mine?`<small>${fmt(mine)} bet</small>`:''}</button>`};
- const games=G.games.slice().sort((a,b)=>a.day-b.day).map(g=>{const L=LBY[g.lg];return`<div class="game"><div class="gh">${L.ic} ${L.n} · ${when(g.day)}</div><div class="gteams"><span>${g.b}</span><span class="at">at</span><span>${g.a}</span></div>
+ const games=G.games.slice().sort((a,b)=>a.day-b.day).map(g=>{const L=LBY[g.lg];return`<div class="game"><div class="gh">${L.ic} ${L.n} · ${when(g.day)}${g.fix?` · <span class="fixb">🤫 Fixed: ${g.fix==='A'?g.a:g.b}</span>`:''}</div><div class="gteams"><span>${g.b}</span><span class="at">at</span><span>${g.a}</span></div>
   <div class="gl"><span>Winner</span>${btn(g,'B',g.b.split(' ').pop())}${L.soc?btn(g,'D','Draw'):''}${btn(g,'A',g.a.split(' ').pop())}</div><div class="gl"><span>Total ${g.o.line}</span>${btn(g,'O','Over')}${btn(g,'U','Under')}</div></div>`}).join('');
  const open=G.bets.length?`<div class="pan"><h3>Your open bets</h3>${G.bets.map(bt=>{const g=G.games.find(x=>x.id===bt.gid);return g?`<p class="brow2"><span>${pickName(g,bt.pick)} <small>${g.b} at ${g.a} · ${when(g.day)}</small></span><b>${fmt(bt.amt)} → ${fmt(bt.amt*bt.dec)}</b></p>`:''}).join('')}</div>`:'';
  const res=G.res.length?`<div class="pan"><h3>Final scores</h3>${G.res.map(g=>{const L=LBY[g.lg],my=(g.my||[]).reduce((a,x)=>a+x.ret-x.amt,0);return`<p class="brow2"><span>${L.ic} ${g.b} <b>${g.sc[1]}</b> · ${g.a} <b>${g.sc[0]}</b></span>${g.my?`<b class="${my>=0?'pos':'neg'}">${my>=0?'+':'−'}${fmt(Math.abs(my))}</b>`:''}</p>`}).join('')}</div>`:'';
@@ -3053,6 +3073,7 @@ const UNL=[
  ['rival',25000,'A rival tycoon','Someone wants your cities. Grow faster to drive them out.',null],
  ['highroll',1e8,'High roller room','Poker tables with $10 million to $1 billion buy-ins at the casino.','casino'],
  ['salon',1e11,'Billionaires’ salon','Poker tables with $10 billion and $100 billion buy-ins.','casino'],
+ ['underworld',1e6,'An offer from the underworld','A stranger in a gray suit wants to talk business. It’s your choice.','uw'],
  ['casino',25000,'The casino','Blackjack, video poker and roulette, plus a sportsbook, at the Lucky Mogul Casino.','casino'],
  ['stocks',50000,'Investing: stock market','Buy shares in 50 companies and earn dividends.','inv'],
  ['air',50000,'Items: aircraft','Planes and helicopters.','items'],
@@ -3078,7 +3099,7 @@ const nextUnlock=()=>UNL.find(u=>!ul(u[0]));
 function lockTease(n,next,what){return n?`<div class="ltease"><span>🔒</span><div><b>${n} more ${what} unlock as you get richer</b><small>${next?`Next one at ${fmt(next)} net worth`:''}</small></div></div>`:''}
 function shopCut(list,price){const r=reachV(),vis=list.filter(x=>price(x)<=r),hid=list.filter(x=>price(x)>r);return[vis,hid.length,hid.length?Math.min(...hid.map(price))/2:0]}
 function applyUnlocks(){
- for(const b of document.querySelectorAll('#views [data-page]')){const pg=b.dataset.page,ok=pg==='biz'||(pg==='me'&&ul('profile'))||(pg==='props'&&ul('homes'))||(pg==='items'&&ul('items'))||(pg==='inv'&&ul('stocks'))||(pg==='casino'&&ul('casino'));b.hidden=!ok;b.classList.toggle('new',!!(S.unew||{})[pg])}
+ for(const b of document.querySelectorAll('#views [data-page]')){const pg=b.dataset.page,ok=pg==='biz'||(pg==='me'&&ul('profile'))||(pg==='props'&&ul('homes'))||(pg==='items'&&ul('items'))||(pg==='inv'&&ul('stocks'))||(pg==='casino'&&ul('casino'))||(pg==='uw'&&ul('underworld')&&!((S.uw&&S.uw.no||0)>S.day));b.hidden=!ok;b.classList.toggle('new',!!(S.unew||{})[pg])}
  $('#views').hidden=!ul('profile');$('#bankPan').hidden=!ul('bank');$('#hoods').hidden=!ul('hoods');$('#legacy').hidden=!ul('cities');$('#tabs').hidden=!ul('cities')&&openCities().length<2;
  const nx=nextUnlock(),el=$('#nextUnl');if(el){el.hidden=!nx;if(nx)el.innerHTML=`<span>🔒 Next unlock</span><b>${nx[2]}</b><small>at ${fmt(nx[1])} net worth · ${Math.min(100,Math.floor(Math.max(0,netWorth())/nx[1]*100))}% there</small>`}
 }
@@ -3096,6 +3117,9 @@ const ACH=[
  ['lucky','Lucky number','Hit a single number in roulette','s','Casino',()=>[stat().lucky?1:0,1]],
  ['counter','Card counter','Pass a card-counting check at blackjack','s','Casino',()=>[stat().cheatOK?1:0,1]],
  ['busted','Busted','Get caught playing dirty at the casino','b','Casino',()=>[stat().busted?1:0,1]],
+ ['made','Made member','Reach Soldier in the underworld','s','Underworld',()=>[S.uw?.resp||0,150]],
+ ['kingpin','Kingpin','Reach the top of the underworld','p','Underworld',()=>[S.uw?.resp||0,18000]],
+ ['washer','Money launderer','Launder $1 million','g','Underworld',()=>[S.uw?.washed||0,1e6]],
  ['house','Beat the house','Win $1 million more than you lose at the casino','g','Casino',()=>[Math.max(0,stat().casino||0),1e6]],
  ['nw1k','Pocket change','Reach $1,000 net worth','b','Money',()=>[NW(),1e3]],
  ['nw100k','Six figures','Reach $100,000 net worth','b','Money',()=>[NW(),1e5]],
@@ -3393,6 +3417,140 @@ function ipoQuarter(prev,cur,offline){const I=S.ipo;if(!I||!prev||!prev.b)return
    {l:'Fight them',n:'50% chance they back off · otherwise −15% share price and −5 fame',e:{roll:[.5,{msg:'The activists backed down.'},{fx:'ipohit',st:{fame:-5},msg:'The activists went public with their complaints.'}]}}]};S.event.left=EVSEC;alertEvent()}}
  else if(g>.05){I.miss=0;if(!offline)toast(`${I.tk} beat earnings`,`Business profit grew ${Math.round(g*100)}% this quarter. The share price jumped.`,'good')}}
 FX.ipoown=f=>{if(S.ipo)S.ipo.own=Math.min(1,S.ipo.own+f)};FX.ipohit=()=>{if(S.ipo)S.ipo.sent*=.85};
+/* ---------- the underworld: an opt-in side path. Jobs and rackets earn dirty money, which has to be laundered.
+   Heat brings raids and arrests. Ties into the goons (unpaid loans), the foundation, the casino and the sportsbook. ---------- */
+const uw=()=>S.uw||(S.uw={on:0,resp:0,heat:0,dirty:0,washed:0,rk:{},crew:{},cd:{},auto:1,cap:0});
+function uwCrew(id){return!!(S.uw&&S.uw.on&&S.uw.crew&&S.uw.crew[id])}
+const uwDay=()=>Math.max(2500,bizDay());
+const URANK=[[0,'Associate'],[150,'Soldier'],[600,'Capo'],[2000,'Underboss'],[6000,'Boss'],[18000,'Kingpin']];
+const uwRank=()=>{let i=0;URANK.forEach((r,k)=>{if(uw().resp>=r[0])i=k});return i};
+const UCREW=[
+ {id:'muscle',n:'Muscle',ic:'💪',r:0,k:3,x:'+12% on strong-arm jobs. Your crew collects unpaid loans for free, with far less risk.'},
+ {id:'driver',n:'Getaway driver',ic:'🚗',r:0,k:4,x:'When a job goes wrong, your chance of arrest is cut in half.'},
+ {id:'cracker',n:'Safecracker',ic:'🔐',r:1,k:6,x:'Widens the green zone on heists.'},
+ {id:'acct',n:'Crooked accountant',ic:'🧮',r:1,k:5,x:'Laundering through your businesses costs 10% instead of 20%, and you can wash twice as much a day.'},
+ {id:'lawyer',n:'Mob lawyer',ic:'⚖️',r:2,k:8,x:'Gets you off 85% of the time and halves fines.'},
+ {id:'cop',n:'Cop on the payroll',ic:'👮',r:2,k:7,x:'Heat cools twice as fast, and you’re tipped off before a raid.'}];
+const UJOB=[
+ {id:'numbers',n:'Run a numbers game',ic:'🎟️',r:0,d:.5,p:.92,h:3,rs:6,cd:1,x:'A little lottery out of a back room.'},
+ {id:'protect',n:'Collect protection money',ic:'🧱',r:0,d:1,p:.82,h:6,rs:12,cd:2,crew:'muscle',x:'Shops pay to stay “safe”.'},
+ {id:'truck',n:'Hijack a delivery truck',ic:'🚚',r:1,d:2.5,p:.72,h:10,rs:28,cd:4,crew:'driver',x:'Sell the cargo out the back door.'},
+ {id:'smuggle',n:'Smuggle goods',ic:'📦',r:1,d:3.5,p:.72,h:9,rs:35,cd:5,fleet:1,x:'Better odds if you own a shipping line, marina, cruise line or airline.'},
+ {id:'fix',n:'Fix a game',ic:'🏟️',r:2,d:0,p:.7,h:12,rs:45,cd:7,x:'Pay off a player. The underdog wins, and only you know it. Bet on them at the sportsbook.'},
+ {id:'armored',n:'Rob an armored car',ic:'💰',r:2,d:7,mg:1,h:20,rs:80,cd:10,x:'Time the hit while the guards switch shifts.'},
+ {id:'art',n:'Steal a masterpiece',ic:'🖼️',r:3,d:10,mg:2,h:24,rs:140,cd:14,x:'A museum night job. Your fence pays well.'},
+ {id:'bank',n:'Crack a bank vault',ic:'🏦',r:4,d:25,mg:3,h:35,rs:350,cd:30,x:'The biggest score in town.'},
+ {id:'casino',n:'Rob the Lucky Mogul Casino',ic:'🎰',r:5,d:60,mg:4,h:45,rs:900,cd:60,x:'The house always wins. Not tonight. Get caught and you’re banned for good.'}];
+const URK=[
+ {id:'cards',n:'Back-room card game',ic:'🃏',r:0,pr:5e4,y:.006,h:.4},
+ {id:'bootleg',n:'Bootleg merch stand',ic:'👜',r:0,pr:4e5,y:.006,h:.4},
+ {id:'chop',n:'Chop shop',ic:'🔧',r:1,pr:3e6,y:.0065,h:.6},
+ {id:'under',n:'Underground casino',ic:'🎲',r:2,pr:2.5e7,y:.007,h:.8},
+ {id:'counter',n:'Counterfeit press',ic:'💵',r:3,pr:2e8,y:.0075,h:1},
+ {id:'smug',n:'Smuggling ring',ic:'🚢',r:4,pr:2e9,y:.008,h:1.2},
+ {id:'offshore',n:'Offshore bank',ic:'🏝️',r:5,pr:2e10,y:.008,h:.8,x:'Launder anything at a 5% fee.'}];
+const URKB=Object.fromEntries(URK.map(r=>[r.id,r]));
+const rkLvl=id=>uw().rk[id]||0,rkNext=r=>r.pr*2**rkLvl(r.id),rkInv=r=>{let s=0;for(let l=0;l<rkLvl(r.id);l++)s+=r.pr*2**l;return s};
+const rkIncome=()=>URK.reduce((a,r)=>a+rkInv(r)*r.y,0),rkHeat=()=>URK.reduce((a,r)=>a+(rkLvl(r.id)?r.h*Math.sqrt(rkLvl(r.id)):0),0);
+const crewWage=()=>Object.values(uw().crew).reduce((a,c)=>a+c.w,0);
+const ownsFleet=()=>units().some(u=>['shipping','boats','cruise','airline','logistics'].includes(u.b.id));
+const washFee=()=>uwCrew('acct')?.1:.2,washCap=()=>Math.max(1000,bizDay()*.5*(uwCrew('acct')?2:1));
+function uwChance(j){const U=uw();let p=j.p+(j.crew&&uwCrew(j.crew)?.12:0)+(j.fleet&&ownsFleet()?.12:0)-U.heat*.003;return Math.max(.05,Math.min(.97,p))}
+function uwHeatAdd(n){const U=uw();U.heat=Math.max(0,Math.min(100,U.heat+n))}
+function uwGain(rs){const U=uw(),r0=uwRank();U.resp+=rs;const r1=uwRank();if(r1>r0){toast(`You’ve been promoted: ${URANK[r1][1]}`,'More jobs, rackets and crew are open to you now.','good');log(`Rose to ${URANK[r1][1]} in the underworld.`)}}
+function uwJob(id){const U=uw(),j=UJOB.find(x=>x.id===id);if(!U.on||!j||uwRank()<j.r||(U.cd[id]||0)>S.day||U.mg)return;
+ if(j.mg){const w=Math.max(.06,.2-j.mg*.025+(uwCrew('cracker')?.06:0)-U.heat*.0008);U.mg={id,w,z:.1+Math.random()*(.8-w),D:Math.max(600,1000-j.mg*80)};return}
+ uwDone(j,Math.random()<uwChance(j))}
+let uwT0=0;
+function uwTap(){const U=uw(),m=U.mg;if(!m)return;const el=(performance.now()-uwT0)%(2*m.D),pos=el<m.D?el/m.D:2-el/m.D;delete U.mg;uwDone(UJOB.find(x=>x.id===m.id),pos>=m.z&&pos<=m.z+m.w)}
+function uwDone(j,ok){const U=uw();U.cd[j.id]=S.day+j.cd;U.jobs=(U.jobs||0)+1;
+ if(ok){uwHeatAdd(j.h);uwGain(j.rs);
+  if(j.id==='fix'){sbEnsure();const gs=sb().games.filter(g=>g.day>S.day&&!g.fix);if(gs.length){const g=gs[0],side=g.o.A>g.o.B?'A':'B';g.fix=side;toast('The fix is in',`The ${side==='A'?g.a:g.b} will beat the ${side==='A'?g.b:g.a} ${g.day-S.day===1?'tomorrow':`in ${g.day-S.day} days`}. They pay ${amOdds(g.o[side])} at the sportsbook.`,'good');log(`Fixed the ${g.b} at ${g.a} game.`)}return}
+  const pay=Math.round(uwDay()*j.d*(.8+Math.random()*.4));U.dirty+=pay;U.earned=(U.earned||0)+pay;toast(`${j.n}: done`,`${fmt(pay)} in dirty money, +${j.rs} respect.`,'good');log(`${j.n}: ${fmt(pay)} in dirty money.`);return}
+ uwHeatAdd(j.h*2);if(j.id==='casino')cas().ban=S.day+365;
+ const caught=Math.random()<(uwCrew('driver')?.25:.5);
+ if(!caught){toast(`${j.n}: it went wrong`,'You got away, but the police are paying attention now.','bad');log(`${j.n} went wrong. You got away.`);return}
+ uwArrest(Math.round(uwDay()*Math.max(2,(j.d||3)*1.5)),j.n)}
+function uwArrest(F,what){const U=uw();if(S.event){U.pend=Math.max(U.pend||0,F);toast('You were arrested','You’ll face the judge soon.','bad');return}
+ const L=Math.round(F*.4),o=[];
+ if(uwCrew('lawyer'))o.push({l:'Call your mob lawyer',n:`85% chance you walk · otherwise a ${fmt(F/2)} fine and time inside`,e:{fx:'uwCourt',arg:{k:'mob',F}}});
+ o.push({l:'Hire a defense lawyer',n:`${fmt(L)} · 55% chance you walk · otherwise a ${fmt(F)} fine and time inside`,c:L,e:{cash:-L,fx:'uwCourt',arg:{k:'law',F}}});
+ if(U.dirty>=F)o.push({l:'Bribe the judge',n:`${fmt(F)} in dirty money · 80% chance it works · otherwise a ${fmt(F*2)} fine, time inside and +20 heat`,e:{fx:'uwCourt',arg:{k:'bribe',F}}});
+ o.push({l:'Plead guilty',n:`${fmt(F)} fine and 20 days inside: your businesses get 25% fewer customers while you’re away`,e:{fx:'uwCourt',arg:{k:'plead',F}}});
+ S.event={id:'arrest',day:S.day,t:'You’ve been arrested',x:`${what?what+'. ':''}The police have enough to charge you. How do you want to handle it?`,o};S.event.left=EVSEC;alertEvent();log('Arrested by the police.')}
+function uwJail(F){S.cash-=F;S.me.happy=clamp(S.me.happy-15);S.me.fame=clamp(S.me.fame-5);S.mods.push({b:'*',d:.75,days:20,until:S.day+20,why:'You’re in prison'});uw().jail=(uw().jail||0)+1;log(`Paid a ${fmt(F)} fine and spent 20 days in prison.`);toast('Sentenced',`A ${fmt(F)} fine and 20 days inside. Your managers keep things running, barely.`,'bad')}
+FX.uwCourt=a=>{const U=uw(),walk=t=>{toast('You walked',t,'good');log(t)};
+ if(a.k==='mob'){if(Math.random()<.85)walk('Your mob lawyer got the case thrown out.');else uwJail(Math.round(a.F/2))}
+ else if(a.k==='law'){if(Math.random()<.55)walk('Not guilty. Your lawyer earned their fee.');else uwJail(a.F)}
+ else if(a.k==='bribe'){U.dirty=Math.max(0,U.dirty-a.F);if(Math.random()<.8)walk('The judge found “procedural problems” and dismissed the case.');else{uwHeatAdd(20);uwJail(a.F*2)}}
+ else uwJail(a.F)};
+FX.uwTrib=a=>{const U=uw(),t=Math.min(U.dirty,a.T);U.dirty-=t;S.cash-=a.T-t;log(`Paid ${a.who} ${fmt(a.T)} in tribute.`)};
+FX.uwFight=a=>{const U=uw();if(Math.random()<(uwCrew('muscle')?.7:.4)){const b=Math.round(uwDay()*3);U.dirty+=b;uwGain(100);toast(`You ran off ${a.who}`,`+100 respect and ${fmt(b)} from their stash.`,'good');log(`Fought off ${a.who}.`)}
+ else{const l=Math.round(U.dirty*.3);U.dirty-=l;uwHeatAdd(15);S.me.happy=clamp(S.me.happy-5);toast(`${a.who} won the fight`,`They took ${fmt(l)} of your dirty money, and the police noticed the mess.`,'bad');log(`Lost a fight with ${a.who}.`)}};
+const RIVALF=['the Cannoli family','the Bada-Bing crew','the Rigatoni brothers','the Fuggedaboutit gang','the Velvet Glove syndicate'];
+function uwStep(offline){const U=S.uw;if(!U||!U.on&&!U.dirty)return;
+ if(U.on){const inc=rkIncome();U.dirty+=inc;U.earned=(U.earned||0)+inc;uwHeatAdd(rkHeat());const w=crewWage(),wd=Math.min(U.dirty,w);U.dirty-=wd;S.cash-=w-wd}
+ uwHeatAdd(-(uwCrew('cop')?5:2.5));U.cap=0;
+ if(U.auto&&U.dirty>0)uwWash('front',true);
+ if(offline||!U.on)return;
+ if(U.pend&&!S.event){const F=U.pend;U.pend=0;uwArrest(F,'');return}
+ if(U.heat>50&&!S.event){if(U.tip&&U.tip<=S.day){U.tip=0;if(U.heat>50)uwRaid();}else if(!U.tip&&Math.random()<(U.heat-50)/300){if(uwCrew('cop')){U.tip=S.day+2;toast('A tip from your cop','A raid is coming in 2 days. Launder your money or pay off the police.','bad')}else uwRaid()}return}
+ if(uwRank()>=1&&!S.event&&Math.random()<1/60){const who=pick(RIVALF),T=Math.round(Math.max(uwDay()*2,U.dirty*.1));
+  S.event={id:'rivalf',day:S.day,t:`${who[0].toUpperCase()+who.slice(1)} want a cut`,x:`They say your rackets are on their turf. Pay up, or settle it the old way.`,o:[
+   {l:'Fight them',n:`${uwCrew('muscle')?70:40}% chance you win · +100 respect and their stash · otherwise lose 30% of your dirty money and +15 heat`,e:{fx:'uwFight',arg:{who}}},
+   {l:'Pay tribute',n:`${fmt(T)}, from dirty money first`,e:{fx:'uwTrib',arg:{who,T}}}]};S.event.left=EVSEC;alertEvent()}}
+function uwRaid(){const U=uw(),seized=Math.round(U.dirty*.6);U.dirty-=seized;U.heat=Math.max(30,U.heat-20);toast('Police raid!',`They seized ${fmt(seized)} in dirty money.`,'bad');log(`Police raid: ${fmt(seized)} in dirty money seized.`);uwArrest(Math.round(Math.max(uwDay()*3,seized*.5)),`The police raided your operation and seized ${fmt(seized)}`)}
+function uwWash(how,auto){const U=uw();let amt=U.dirty,fee;if(amt<1)return;
+ if(how==='front'){amt=Math.min(amt,washCap()-U.cap);if(amt<1)return;U.cap+=amt;fee=washFee()}
+ else if(how==='fdn'){if(!S.fdn)return;fee=.1;S.fdn.heat=(S.fdn.heat||0)+amt*.4}
+ else if(how==='casino'){if(banned())return;amt=Math.min(amt,uwDay()*5);fee=.15;cas().heat=Math.min(100,(cas().heat||0)+10)}
+ else if(how==='off'){if(!rkLvl('offshore'))return;fee=.05}
+ else return;
+ U.dirty-=amt;const net=amt*(1-fee);S.cash+=net;U.washed+=amt;if(!auto)toast('Money laundered',`${fmt(amt)} in, ${fmt(net)} clean.`,'good')}
+function uwBribe(){const U=uw(),c=Math.round(uwDay()*1.5*(1+uwRank()));if(U.dirty<c||U.heat<1)return;U.dirty-=c;uwHeatAdd(-30);U.tip=0;toast('The police look the other way',`${fmt(c)} in envelopes. Heat −30.`,'good')}
+function uwHire(id){const c=UCREW.find(x=>x.id===id),U=uw();if(!c||U.crew[id]||uwRank()<c.r)return;const cost=Math.round(uwDay()*c.k);if(S.cash<cost)return;S.cash-=cost;U.crew[id]={w:Math.round(cost*.04)};log(`Hired a ${lc(c.n)}.`)}
+function uwFire(id){delete uw().crew[id]}
+function uwBuy(id){const r=URKB[id],U=uw();if(!r||uwRank()<r.r||rkLvl(id)>=5)return;const c=rkNext(r);if(S.cash<c)return;S.cash-=c;U.rk[id]=rkLvl(id)+1;log(`${rkLvl(id)>1?'Expanded':'Opened'} a ${lc(r.n)}.`)}
+function uwJoin(){const U=uw();U.on=1;U.joined=U.joined||S.day;log('Joined the underworld.');toast('Welcome to the family','Start small. Run numbers, collect protection, and earn some respect.','good')}
+function uwQuit(){const U=uw();let back=0;for(const r of URK)back+=rkInv(r)*.4;U.rk={};U.crew={};U.on=0;U.dirty+=back;log('Walked away from the underworld.');toast('You walked away',`Your rackets sold for ${fmt(back)} in dirty money. Launder it, and stay out of trouble.`,'good')}
+function uwHTML(){const U=uw(),rk=uwRank(),nx=URANK[rk+1],sub=S.usub||'jobs';
+ if(!U.on)return`<div class="uwhero"><div class="uwcard"><div class="uwic">🕴️</div><h2>An offer from the underworld</h2><p>A stranger in a gray suit slides a business card across the table. No name, just a phone number. “Someone like you could do very well with friends like us.”</p>
+  <p class="hint">Jobs and rackets pay in dirty money that has to be laundered before you can spend it. Heat brings raids, arrests and prison. You can walk away at any time.</p>
+  ${U.dirty?`<p>You still have <b>${fmt(U.dirty)}</b> in dirty money. <button class="btn ghost" data-uwash="front">Launder ${fmt(Math.min(U.dirty,washCap()-U.cap))} through your businesses</button></p>`:''}
+  <div class="acts big"><button class="btn" data-uwjoin>${U.joined?'Get back in':'Call the number'}</button><button class="btn ghost" data-uwno>Not for me</button></div></div></div>`;
+ const hb=U.heat<25?'Cold':U.heat<50?'Warm':U.heat<75?'Hot':'Red hot';
+ const head=`<div class="uwtop"><div><span class="uwrank">${URANK[rk][1]}</span><div class="uwrb"><i style="width:${nx?Math.min(100,(U.resp-URANK[rk][0])/(nx[0]-URANK[rk][0])*100):100}%"></i></div><small>${num(Math.round(U.resp))} respect${nx?` · ${num(nx[0]-Math.round(U.resp))} to ${nx[1]}`:' · top of the underworld'}</small></div>
+  <div><span>Dirty money</span><b>${fmt(U.dirty)}</b><small>${rkIncome()?`+${fmt(rkIncome())}/day from rackets`:'Not counted in net worth'}</small></div>
+  <div><span>Heat</span><div class="uwhb"><i style="width:${U.heat}%"></i></div><small>${hb}${U.tip?' · raid coming!':''}</small></div></div>
+  <div class="acts uwq"><button class="btn" data-uwash="front" ${U.dirty<1||washCap()-U.cap<1?'disabled':''}>${washCap()-U.cap<1&&U.dirty>=1?'🧼 Done laundering for today<small>your businesses can take more tomorrow</small>':`🧼 Launder ${fmt(Math.min(U.dirty,Math.max(0,washCap()-U.cap)))}<small>through your businesses · ${washFee()*100}% fee</small>`}</button><button class="btn ghost" data-uwbribe ${U.heat<1||U.dirty<uwDay()*1.5*(1+rk)?'disabled':''}>👮 Pay off the police<small>${fmt(Math.round(uwDay()*1.5*(1+rk)))} dirty · heat −30</small></button></div>`;
+ if(U.mg){const j=UJOB.find(x=>x.id===U.mg.id);return head+`<div class="uwmg"><div class="uwic">${j.ic}</div><h3>${j.n}</h3><p>Tap when the needle is in the green. Miss, and it goes wrong.</p><div class="chmeter"><div class="zone" style="left:${U.mg.z*100}%;width:${U.mg.w*100}%"></div><div class="needle" style="animation-duration:${U.mg.D}ms"></div></div><div class="acts big"><button class="btn" data-uwtap>Now!</button></div></div>`}
+ const SUBS=[['jobs','🎯 Jobs'],['rk','🏚️ Rackets'],['crew','👥 Crew'],['wash','🧼 Laundering']];
+ let body='';
+ if(sub==='jobs')body=`<div class="uwg">${UJOB.map(j=>{const lock=rk<j.r,cd=(U.cd[j.id]||0)-S.day,ch=j.mg?null:uwChance(j);return`<div class="uwj${lock?' locked':''}"><div class="uwjh"><span class="uwic sm">${j.ic}</span><div><b>${j.n}</b><small>${j.x}</small></div></div>
+  <div class="uwjs">${j.d?`<span>≈ ${fmt(uwDay()*j.d)}</span>`:''}<span>${j.mg?'Skill check':Math.round(ch*100)+'% odds'}</span><span>+${j.rs} respect</span><span>+${j.h} heat</span></div>
+  <button class="btn${lock||cd>0?' ghost':''}" data-uwjob="${j.id}" ${lock||cd>0?'disabled':''}>${lock?`🔒 ${URANK[j.r][1]}`:cd>0?`Lie low · ${cd} day${cd>1?'s':''}`:'Do it'}</button></div>`}).join('')}</div>`;
+ if(sub==='rk')body=`<p class="hint">Rackets pay dirty money every day and add a little heat. Expand each one up to 5 times.</p><div class="uwg">${URK.map(r=>{const l=rkLvl(r.id),lock=rk<r.r,c=rkNext(r);return`<div class="uwj${lock?' locked':''}"><div class="uwjh"><span class="uwic sm">${r.ic}</span><div><b>${r.n}${l?` · level ${l}`:''}</b><small>${l?`+${fmt(rkInv(r)*r.y)}/day dirty · +${(r.h*Math.sqrt(l)).toFixed(1)} heat/day`:`Pays about ${fmt(r.pr*r.y)}/day to start`}${r.x?' · '+r.x:''}</small></div></div>
+  <button class="btn${lock||l>=5?' ghost':''}" data-uwrk="${r.id}" ${lock||l>=5||S.cash<c?'disabled':''}>${lock?`🔒 ${URANK[r.r][1]}`:l>=5?'Fully expanded':`${l?'Expand':'Open'} · ${fmt(c)}`}</button></div>`}).join('')}</div>`;
+ if(sub==='crew')body=`<p class="hint">Crew get paid every day, from dirty money first. Daily wages: <b>${fmt(crewWage())}</b>.</p><div class="uwg">${UCREW.map(c=>{const h=U.crew[c.id],lock=rk<c.r,cost=Math.round(uwDay()*c.k);return`<div class="uwj${lock?' locked':''}"><div class="uwjh"><span class="uwic sm">${c.ic}</span><div><b>${c.n}</b><small>${c.x}</small></div></div>
+  ${h?`<div class="acts"><span class="hint">On the payroll · ${fmt(h.w)}/day</span><button class="btn ghost" data-uwfire="${c.id}">Let go</button></div>`:`<button class="btn${lock?' ghost':''}" data-uwhire="${c.id}" ${lock||S.cash<cost?'disabled':''}>${lock?`🔒 ${URANK[c.r][1]}`:`Hire · ${fmt(cost)}`}</button>`}</div>`}).join('')}</div>`;
+ if(sub==='wash')body=`<div class="uwg">${[
+  ['front','🏪','Your businesses',`Mix it into the day’s takings. Up to ${fmt(washCap())} a day · ${washFee()*100}% fee`,1],
+  ['fdn','🎗️','Your foundation',S.fdn?`No limit · 10% fee · auditors may notice the money moving`:'Start a foundation under Properties → Giving first',!!S.fdn],
+  ['casino','🎰','The casino cage',banned()?'You’re banned from the casino':`Up to ${fmt(uwDay()*5)} at a time · 15% fee · the pit boss gets curious`,!banned()],
+  ['off','🏝️','Your offshore bank',rkLvl('offshore')?'No limit · 5% fee':'Open an offshore bank racket first',!!rkLvl('offshore')]].map(([k,ic,n,x,ok])=>`<div class="uwj${ok?'':' locked'}"><div class="uwjh"><span class="uwic sm">${ic}</span><div><b>${n}</b><small>${x}</small></div></div><button class="btn" data-uwash="${k}" ${ok&&U.dirty>=1&&(k!=='front'||washCap()-U.cap>=1)?'':'disabled'}>Launder</button></div>`).join('')}</div>
+  <label class="uwauto"><input type="checkbox" data-uwauto ${U.auto?'checked':''}> Launder through my businesses automatically every day</label>
+  <p class="hint">Laundered so far: ${fmt(U.washed)}. Dirty money isn’t counted in your net worth until it’s clean.</p>
+  <div class="acts"><button class="btn ghost" data-uwquit>Walk away from the underworld</button></div>`;
+ return head+`<div class="seg subnav">${SUBS.map(([k,l])=>`<button data-usub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`+body}
+let lastUwDraw=-1;
+function renderUw(){lastUwDraw=S.day;const el=$('#uw');if(!el)return;el.innerHTML=`<div class="sh"><h2>The Underworld</h2><p>${uw().on?'Keep your head down and your money clean.':'Some offers are hard to refuse.'}</p></div>`+uwHTML();if(el.querySelector('.needle'))uwT0=performance.now()}
+$('#uw').addEventListener('click',e=>{const t=e.target.closest('button,input');if(!t||t.disabled)return;const d=t.dataset,h=k=>t.hasAttribute(k);
+ if(d.usub){S.usub=d.usub;renderUw();return}
+ if(h('data-uwjoin'))uwJoin();else if(h('data-uwno')){uw().no=S.day+180;S.page='biz';renderAll();save();return}
+ else if(d.uwjob)uwJob(d.uwjob);else if(h('data-uwtap'))uwTap();else if(d.uwash)uwWash(d.uwash);else if(h('data-uwbribe'))uwBribe();
+ else if(d.uwhire)uwHire(d.uwhire);else if(d.uwfire)uwFire(d.uwfire);else if(d.uwrk)uwBuy(d.uwrk);else if(h('data-uwauto'))uw().auto=t.checked?1:0;
+ else if(h('data-uwquit'))uwQuit();else return;
+ renderUw();update();save()});
 function ipoHTML(){if(!ul('ipo'))return'';const I=S.ipo,V=mcap();
  if(!I)return`<article class="card ipoc"><div class="ipoh"><b>Take ${esc(coName())} public</b><small>Your businesses are worth about <b>${fmt(V)}</b> to investors. Sell part of the company on the stock market for a big pile of cash. In return, shareholders get their share of your business profits from then on, and they’ll expect growth every quarter.</small></div><div class="trade"><span>Sell</span>${[.1,.25,.4].map(f=>`<button class="btn" data-ipo="${f}">${Math.round(f*100)}%<small>+${fmt(V*f*.95)}</small></button>`).join('')}</div></article>`;
  const h=I.h,ch=h.length>1?h[h.length-1]/h[0]-1:0,mn=Math.min(...h),mx=Math.max(...h),pts=h.map((v,i)=>`${(i/(Math.max(1,h.length-1))*100).toFixed(1)},${(30-(v-mn)/((mx-mn)||1)*28).toFixed(1)}`).join(' ');
