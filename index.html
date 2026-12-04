@@ -80,7 +80,7 @@ body.items-page .street,body.items-page #hoods,body.items-page main,body.no-citi
 .views button{flex:1;max-width:220px;border:1.5px solid var(--ink);background:none;min-height:44px;font-weight:800;font-size:15px}
 .views button+button{border-left:0}.views button:first-child{border-radius:999px 0 0 999px}.views button:last-child{border-radius:0 999px 999px 0;border-left:0}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-@media(max-width:700px){.views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.views button,.views button+button,.views button:first-child,.views button:last-child{border:1.5px solid var(--ink);border-radius:999px;min-height:38px;max-width:none;font-size:12.5px!important;padding:0 4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:430px){.views button{font-size:10.5px!important;letter-spacing:-.2px;padding:0 1px!important}}
 #me{display:none;padding-top:8px;padding-bottom:40px}
 body.me-page #me{display:block}
 body.me-page .street,body.me-page #hoods,body.me-page main,body.me-page #tabs{display:none}
@@ -161,6 +161,8 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 .pkacts .btn{min-width:0;padding:0 8px;font-size:15px}
 @media(max-width:700px){.felt.pkf{border-radius:60px/40px;padding:12px 6px}.board .pc{width:46px;height:66px}.board .pc i{font-size:22px}.board .pc b{font-size:12px}.board .pc i.face{font-size:24px;margin:14px 8px}.board{gap:4px}.snm{font-size:11px}.sav{width:36px;height:36px;font-size:22px}}
 #uw{display:none;padding-top:8px;padding-bottom:40px}
+.subnav .door{background:linear-gradient(135deg,#2a1216,#12090b);color:#e9c46a;position:relative}.subnav .door.new::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.uwback{background:none;border:0;color:var(--mut);font-weight:700;padding:4px 0;min-height:36px}
 body.uw-page #uw{display:block}
 body.uw-page .street,body.uw-page #hoods,body.uw-page main,body.uw-page #tabs{display:none}
 #uw .sh h2{font-family:Georgia,serif;letter-spacing:.02em}
@@ -404,7 +406,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
   </div>
 </header>
 <div class="banner band" id="away" hidden><span id="awayTxt"></span><button id="awayOk">Nice</button></div>
-<nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="casino" aria-pressed="false">Casino</button><button data-page="uw" aria-pressed="false">Underworld</button><button data-page="me" aria-pressed="false">Profile</button></nav>
+<nav class="views band" id="views" aria-label="Sections"><button data-page="biz" aria-pressed="true">Businesses</button><button data-page="props" aria-pressed="false">Properties</button><button data-page="items" aria-pressed="false">Items</button><button data-page="inv" aria-pressed="false">Investing</button><button data-page="casino" aria-pressed="false">Casino</button><button data-page="me" aria-pressed="false">Profile</button></nav>
 <nav class="tabs band" id="tabs" aria-label="Your cities"></nav>
 <div class="street" aria-label="Your main street: one storefront per business"><svg id="street" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice"></svg><svg id="mov" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="movP"></g><g id="movC0"></g><g id="movC1"></g><g id="movF"></g></svg><div id="wx" aria-hidden="true"></div><div id="pops" aria-hidden="true"></div></div>
 <div class="hoods" id="hoods" aria-label="Neighborhoods on this street"></div>
@@ -1980,7 +1982,7 @@ function stepDebts(offline){
 }
 
 function setPage(pg){S.page=pg;renderAll()}
-function pageSync(){const lk={me:'profile',props:'homes',items:'items',inv:'stocks',casino:'casino',uw:'underworld'};if(lk[S.page]&&!ul(lk[S.page]))S.page='biz';if(S.unew&&S.unew[S.page]){delete S.unew[S.page];applyUnlocks()}const pg=["props","items","me","inv","casino","uw"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle("casino-page",pg==="casino");cl.toggle("uw-page",pg==="uw");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg);if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();if(pg==="casino")renderCas();if(pg==="uw")renderUw();}
+function pageSync(){const lk={me:'profile',props:'homes',items:'items',inv:'stocks',casino:'casino',uw:'underworld'};if(lk[S.page]&&!ul(lk[S.page])||S.page==='uw'&&!uwDoor())S.page='biz';if(S.unew&&S.unew[S.page]){delete S.unew[S.page];applyUnlocks()}const pg=["props","items","me","inv","casino","uw"].includes(S.page)?S.page:"biz",cl=document.body.classList;cl.toggle("me-page",pg==="me");cl.toggle("inv-page",pg==="inv");cl.toggle("casino-page",pg==="casino");cl.toggle("uw-page",pg==="uw");cl.toggle('props-page',pg==='props');cl.toggle('items-page',pg==='items');cl.toggle('no-cities',pg==='items'||pg==='props'&&S.psub==='islands');for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',b.dataset.page===pg||pg==='uw'&&b.dataset.page==='casino');if(pg==='props')renderProps();if(pg==="items")renderItems();if(pg==="me"){lastMeDraw=S.day;renderMe()}if(pg==="inv")renderInv();if(pg==="casino")renderCas();if(pg==="uw")renderUw();}
 document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){setPage(b.dataset.page);window.scrollTo({top:0})}});
 document.getElementById('props').addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;const m=S.me;
@@ -2745,17 +2747,18 @@ function caughtHTML(){const K=cas().caught;
  `<div class="acts big"><button class="btn" data-cg="pay">Plead guilty · pay ${fmt(K.fine)}</button><button class="btn ghost" data-cg="law">Hire a lawyer · ${fmt(K.law)}<small>60% chance it’s dropped, otherwise a ${fmt(K.fine*1.5)} fine and −6 fame</small></button></div>`}</div>`}
 function heatHTML(){const h=heat();if(!h&&!stat().cheatOK)return'';return`<div class="heat"><span>🕵️ Pit boss attention</span><div class="hbar"><i style="width:${h}%"></i></div><b>${h<25?'Low':h<55?'Watching':h<80?'High':'Red hot'}</b></div>`}
 /* the casino page */
-function casPage(){const sub=S.csub==='vp'?'pk':S.csub||'bj',C=cas().st;const SUBS=[['bj','🃏 Blackjack'],['pk','♠️ Poker'],['rl','🎡 Roulette'],['sb','🏟️ Sportsbook']];
+function casPage(){const sub=S.csub==='vp'?'pk':S.csub||'bj',C=cas().st;const SUBS=[['bj','🃏 Blackjack'],['pk','♠️ Poker'],['rl','🎡 Roulette'],['sb','🏟️ Sportsbook']];const door=uwDoor();
  if(rl().spin&&!rlTimer)rlSettle();
  return`<div class="sh"><h2>Lucky Mogul Casino</h2><p>The house always has a small edge. Play for fun, and only bet what you can afford to lose.</p></div>
  <div class="pstats"><div><span>Cash</span><b>${fmt(S.cash)}</b></div><div><span>Won</span><b class="pos">+${fmt(C.won)}</b></div><div><span>Lost</span><b class="neg">−${fmt(C.lost)}</b></div><div><span>Biggest win</span><b>${fmt(C.big)}</b></div></div>
- <div class="seg subnav">${SUBS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>
+ <div class="seg subnav">${SUBS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}${door?`<button class="door${uwAlert()?' new':''}" data-cdoor>🚪 Back room</button>`:''}</div>
  ${heatHTML()}
  ${cas().caught?caughtHTML():cas().ch?chHTML():sub!=='sb'&&banned()?`<div class="pan caught"><div class="cico">🚫</div><h3>You’re banned from the casino floor</h3><p>Security has your photo. You can come back in ${cas().ban-S.day} day${cas().ban-S.day>1?'s':''}. The sportsbook still takes your bets online.</p></div>`:sub==='pk'?pkHTML():sub==='rl'?rlHTML():sub==='sb'?sbHTML():bjHTML()}`}
 let lastCasDraw=-1;
 function renderCas(){lastCasDraw=S.day;const el=$('#casino');if(!el)return;const old=new Set([...el.querySelectorAll('.pc[data-k]')].map(e=>e.dataset.k));el.innerHTML=casPage();for(const e of el.querySelectorAll('.pc[data-k]'))if(old.has(e.dataset.k)&&!e.closest('.chc'))e.style.animation='none';if(el.querySelector('.needle'))chT0=performance.now();const R=rl();if(R.spin){const w=document.getElementById('rlw');if(w)requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='transform 3.2s cubic-bezier(.15,.6,.2,1)';w.style.transform=`rotate(${R.ang}deg)`}))}}
 $('#casino').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(d.csub){S.csub=d.csub;renderCas();return}
+ if(t.hasAttribute('data-cdoor')){setPage('uw');window.scrollTo({top:0});save();return}
  if(d.ch){chStart(d.ch)}else if(d.cha!=null)chAnswer(+d.cha);else if(t.hasAttribute('data-chn'))chTiming();else if(t.hasAttribute('data-chx'))delete cas().ch;else if(d.cg)chCaught(d.cg);
  else  if(d.chip){S.cb=+d.chip}
  else if(d.bj){({deal:bjDeal,hit:bjHit,stand:bjStand,double:bjDouble,split:bjSplit})[d.bj]()}
@@ -3073,7 +3076,7 @@ const UNL=[
  ['rival',25000,'A rival tycoon','Someone wants your cities. Grow faster to drive them out.',null],
  ['highroll',1e8,'High roller room','Poker tables with $10 million to $1 billion buy-ins at the casino.','casino'],
  ['salon',1e11,'Billionaires’ salon','Poker tables with $10 billion and $100 billion buy-ins.','casino'],
- ['underworld',1e6,'An offer from the underworld','A stranger in a gray suit wants to talk business. It’s your choice.','uw'],
+ ['underworld',1e6,'An offer from the underworld','A stranger in a gray suit is waiting in the casino’s back room. It’s your choice.','uw'],
  ['casino',25000,'The casino','Blackjack, video poker and roulette, plus a sportsbook, at the Lucky Mogul Casino.','casino'],
  ['stocks',50000,'Investing: stock market','Buy shares in 50 companies and earn dividends.','inv'],
  ['air',50000,'Items: aircraft','Planes and helicopters.','items'],
@@ -3099,7 +3102,7 @@ const nextUnlock=()=>UNL.find(u=>!ul(u[0]));
 function lockTease(n,next,what){return n?`<div class="ltease"><span>🔒</span><div><b>${n} more ${what} unlock as you get richer</b><small>${next?`Next one at ${fmt(next)} net worth`:''}</small></div></div>`:''}
 function shopCut(list,price){const r=reachV(),vis=list.filter(x=>price(x)<=r),hid=list.filter(x=>price(x)>r);return[vis,hid.length,hid.length?Math.min(...hid.map(price))/2:0]}
 function applyUnlocks(){
- for(const b of document.querySelectorAll('#views [data-page]')){const pg=b.dataset.page,ok=pg==='biz'||(pg==='me'&&ul('profile'))||(pg==='props'&&ul('homes'))||(pg==='items'&&ul('items'))||(pg==='inv'&&ul('stocks'))||(pg==='casino'&&ul('casino'))||(pg==='uw'&&ul('underworld')&&!((S.uw&&S.uw.no||0)>S.day));b.hidden=!ok;b.classList.toggle('new',!!(S.unew||{})[pg])}
+ for(const b of document.querySelectorAll('#views [data-page]')){const pg=b.dataset.page,ok=pg==='biz'||(pg==='me'&&ul('profile'))||(pg==='props'&&ul('homes'))||(pg==='items'&&ul('items'))||(pg==='inv'&&ul('stocks'))||(pg==='casino'&&ul('casino'));b.hidden=!ok;b.classList.toggle('new',!!(S.unew||{})[pg]||pg==='casino'&&uwAlert())}
  $('#views').hidden=!ul('profile');$('#bankPan').hidden=!ul('bank');$('#hoods').hidden=!ul('hoods');$('#legacy').hidden=!ul('cities');$('#tabs').hidden=!ul('cities')&&openCities().length<2;
  const nx=nextUnlock(),el=$('#nextUnl');if(el){el.hidden=!nx;if(nx)el.innerHTML=`<span>🔒 Next unlock</span><b>${nx[2]}</b><small>at ${fmt(nx[1])} net worth · ${Math.min(100,Math.floor(Math.max(0,netWorth())/nx[1]*100))}% there</small>`}
 }
@@ -3543,10 +3546,13 @@ function uwHTML(){const U=uw(),rk=uwRank(),nx=URANK[rk+1],sub=S.usub||'jobs';
   <div class="acts"><button class="btn ghost" data-uwquit>Walk away from the underworld</button></div>`;
  return head+`<div class="seg subnav">${SUBS.map(([k,l])=>`<button data-usub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`+body}
 let lastUwDraw=-1;
-function renderUw(){lastUwDraw=S.day;const el=$('#uw');if(!el)return;el.innerHTML=`<div class="sh"><h2>The Underworld</h2><p>${uw().on?'Keep your head down and your money clean.':'Some offers are hard to refuse.'}</p></div>`+uwHTML();if(el.querySelector('.needle'))uwT0=performance.now()}
+const uwDoor=()=>ul('underworld')&&!((S.uw&&S.uw.no||0)>S.day);
+const uwAlert=()=>!!((S.unew||{}).uw||S.uw&&S.uw.on&&(S.uw.tip||S.uw.heat>=75));
+function renderUw(){lastUwDraw=S.day;const el=$('#uw');if(!el)return;el.innerHTML=`<button class="uwback" data-uwout>← Casino floor</button><div class="sh"><h2>The Underworld</h2><p>${uw().on?'Keep your head down and your money clean.':'Some offers are hard to refuse.'}</p></div>`+uwHTML();if(el.querySelector('.needle'))uwT0=performance.now()}
 $('#uw').addEventListener('click',e=>{const t=e.target.closest('button,input');if(!t||t.disabled)return;const d=t.dataset,h=k=>t.hasAttribute(k);
  if(d.usub){S.usub=d.usub;renderUw();return}
- if(h('data-uwjoin'))uwJoin();else if(h('data-uwno')){uw().no=S.day+180;S.page='biz';renderAll();save();return}
+ if(h('data-uwout')){setPage('casino');window.scrollTo({top:0});return}
+ if(h('data-uwjoin'))uwJoin();else if(h('data-uwno')){uw().no=S.day+180;S.page='casino';renderAll();save();return}
  else if(d.uwjob)uwJob(d.uwjob);else if(h('data-uwtap'))uwTap();else if(d.uwash)uwWash(d.uwash);else if(h('data-uwbribe'))uwBribe();
  else if(d.uwhire)uwHire(d.uwhire);else if(d.uwfire)uwFire(d.uwfire);else if(d.uwrk)uwBuy(d.uwrk);else if(h('data-uwauto'))uw().auto=t.checked?1:0;
  else if(h('data-uwquit'))uwQuit();else return;
