@@ -1,5 +1,5 @@
 // Network first: always try for the newest version, fall back to the saved copy when offline.
-const C='msm-v22';
+const C='msm-v23';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
