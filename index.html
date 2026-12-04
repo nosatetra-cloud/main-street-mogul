@@ -116,6 +116,17 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 @media(prefers-reduced-motion:reduce){.pc{animation:none}}
 .res{font-weight:800;font-size:17px;text-align:center;background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;color:#fff;margin:4px 0}.res.pos{color:#7dffb5}.res.neg{color:#ff9aa8}
 .acts.big .btn{min-height:52px;font-size:17px}
+.cntbar{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;background:rgba(0,0,0,.35);border:1px solid #d4a017;border-radius:12px;padding:6px 12px;font-size:13px}.cntbar b{color:#ffd66b}.cntbar.hot{border-color:#7dffb5}.cntbar.hot b{color:#7dffb5}.cntbar.cold b{color:#ff9aa8}
+.mkd{background:#7b2cbf;color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px}
+.heat{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px;color:var(--mut)}.hbar{flex:0 1 180px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.hbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb400,#e6261f)}
+.chg{justify-content:center;text-align:center}.chrule{margin:0;font-size:14px}.chrule b{color:#ffd66b}
+.chstack{position:relative;width:70px;height:100px;margin:10px 0}.chc{position:absolute;inset:0;opacity:0;animation-name:chflash;animation-timing-function:linear;animation-fill-mode:both}.chc .pc{animation:none}
+@keyframes chflash{0%{opacity:0;transform:translateY(-14px) scale(.9)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.chq{animation:chshow 0s linear both;width:100%;max-width:460px}.chq p{margin:4px 0 8px}@keyframes chshow{from{visibility:hidden}to{visibility:visible}}
+.chmeter{position:relative;width:100%;max-width:420px;height:26px;border-radius:13px;background:rgba(0,0,0,.45);border:1.5px solid #d4a017;margin:14px 0}.zone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#5dffa0,#1fbf6a);border-radius:6px}.needle{position:absolute;top:-6px;bottom:-6px;left:0;width:4px;border-radius:2px;background:#fff;box-shadow:0 0 6px #fff;animation-name:sweep;animation-timing-function:linear;animation-iteration-count:infinite;animation-direction:alternate}
+@keyframes sweep{from{left:0}to{left:calc(100% - 4px)}}
+.pan.caught{text-align:center;border:2px solid var(--red);margin:8px 0 12px}.cico{font-size:44px}.pan.caught h3{margin:4px 0 6px}.pan.caught .btn small{display:block;font-weight:500;font-size:12px;opacity:.8}.pan.caught .acts .btn{min-height:56px}
+
 .bjhands{display:flex;gap:10px 14px;flex-wrap:wrap;justify-content:center}.bjh{padding:6px 4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;transition:box-shadow .2s,opacity .2s}.bjh.cur{box-shadow:0 0 0 2px #ffd66b;background:rgba(0,0,0,.18)}.bjh.won{box-shadow:0 0 0 2px #7dffb5}.bjh.lost{opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}
 .chip{--c:#e6261f;width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:12px;background:radial-gradient(circle,var(--c) 0 52%,#fff 53% 58%,var(--c) 59%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.0),0 0 0 3px var(--c),0 3px 6px rgba(0,0,0,.3);background-image:radial-gradient(circle,var(--c) 0 50%,transparent 51%),repeating-conic-gradient(#fff 0 12deg,var(--c) 12deg 45deg);text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -2472,32 +2483,33 @@ const bjv=h=>{let t=0,a=0;for(const c of h){t+=c.r===1?11:c.r>10?10:c.r;if(c.r==
 const bjcv=c=>c.r===1?11:Math.min(10,c.r);
 function bjS(){const B=cas().bj;if(B&&B.p&&!B.hs){B.hs=[{c:B.p,bet:B.bet,st:B.done?'stand':''}];B.cur=0;delete B.p}return B}
 const bjH=()=>{const B=bjS();return B&&!B.done?B.hs[B.cur]:null};
-function bjEnd(B,bet,ret,msg,good){B.done=true;B.msg=msg;B.ret=ret;B.good=good;casPay(bet,ret)}
-function bjDeal(){const b=betNow();if(!b||S.cash<b)return;S.cash-=b;const B=cas().bj={hs:[{c:[newCard(),newCard()],bet:b,st:''}],cur:0,d:[newCard(),newCard()],done:false};
+function bjEnd(B,bet,ret,msg,good){if(!B.rv){B.rv=1;const sh=cas().shoe;if(sh&&B.d[1])sh.rc+=hl(B.d[1])}B.done=true;B.msg=msg;B.ret=ret;B.good=good;casPay(bet,ret)}
+function bjDeal(){const b=betNow();if(!b||S.cash<b||bjBanned())return;{const sh=cas().shoe;if(!sh||sh.c.length<78){const was=counting();newShoe();if(was)toast('The dealer shuffled','A fresh six-deck shoe. Your count resets, so you’ll need to count again.','')}}S.cash-=b;const B=cas().bj={hs:[{c:[bjCard(),bjCard()],bet:b,st:''}],cur:0,d:[bjCard(),bjCard(false)],done:false};
  const pb=bjv(B.hs[0].c)===21,db=bjv(B.d)===21;
  if(pb&&db)bjEnd(B,b,b,'You both have blackjack. Push, your bet comes back.',0);else if(pb){bjEnd(B,b,b*2.5,`Blackjack! You win ${fmt(b*1.5)}.`,1);stat().bjnat=1}else if(db)bjEnd(B,b,0,'The dealer has blackjack.',-1)}
 function bjCanSplit(){const B=bjS(),H=bjH();return!!H&&H.c.length===2&&bjcv(H.c[0])===bjcv(H.c[1])&&B.hs.length<4&&!H.sa&&S.cash>=H.bet}
 function bjNext(){const B=bjS();while(B.cur<B.hs.length){const H=B.hs[B.cur];if(!H.st&&!H.sa&&bjv(H.c)<21)return;if(!H.st)H.st=bjv(H.c)>21?'bust':'stand';B.cur++}bjFinish()}
-function bjHit(){const H=bjH();if(!H||H.sa)return;H.c.push(newCard());if(bjv(H.c)>21)H.st='bust';bjNext()}
+function bjHit(){const H=bjH();if(!H||H.sa)return;H.c.push(bjCard());if(bjv(H.c)>21)H.st='bust';bjNext()}
 function bjStand(){const H=bjH();if(!H)return;H.st='stand';bjNext()}
-function bjDouble(){const H=bjH();if(!H||H.c.length!==2||H.sa||S.cash<H.bet)return;S.cash-=H.bet;H.bet*=2;H.dbl=1;H.c.push(newCard());H.st=bjv(H.c)>21?'bust':'stand';bjNext()}
+function bjDouble(){const H=bjH();if(!H||H.c.length!==2||H.sa||S.cash<H.bet)return;S.cash-=H.bet;H.bet*=2;H.dbl=1;H.c.push(bjCard());H.st=bjv(H.c)>21?'bust':'stand';bjNext()}
 function bjSplit(){if(!bjCanSplit())return;const B=bjS(),H=bjH(),aces=H.c[0].r===1;S.cash-=H.bet;
- const a={c:[H.c[0],newCard()],bet:H.bet,st:'',sa:aces},b={c:[H.c[1],newCard()],bet:H.bet,st:'',sa:aces};B.hs.splice(B.cur,1,a,b);bjNext()}
-function bjFinish(){const B=bjS(),live=B.hs.some(h=>h.st!=='bust');if(live)while(bjv(B.d)<17)B.d.push(newCard());const d=bjv(B.d);let bet=0,ret=0;
+ const a={c:[H.c[0],bjCard()],bet:H.bet,st:'',sa:aces},b={c:[H.c[1],bjCard()],bet:H.bet,st:'',sa:aces};B.hs.splice(B.cur,1,a,b);bjNext()}
+function bjFinish(){const B=bjS(),live=B.hs.some(h=>h.st!=='bust');if(live)while(bjv(B.d)<17)B.d.push(bjCard());const d=bjv(B.d);let bet=0,ret=0;
  const res=B.hs.map(h=>{const p=bjv(h.c);bet+=h.bet;let r=0,t;if(h.st==='bust'){t=`bust with ${p}`}else if(d>21||p>d){r=h.bet*2;t=`${p} wins ${fmt(h.bet)}`}else if(p===d){r=h.bet;t=`${p} pushes`}else t=`${p} loses`;h.ret=r;ret+=r;return t});
  const net=ret-bet,good=net>0?1:net<0?-1:0;
  if(B.hs.length===1){const h=B.hs[0],p=bjv(h.c),dd=h.dbl?'Doubled down: ':'';
   bjEnd(B,bet,ret,h.st==='bust'?`${dd}Bust with ${p}.`:d>21?`${dd}The dealer busts with ${d}. You win ${fmt(h.bet)}!`:p>d?`${dd}Your ${p} beats the dealer’s ${d}. You win ${fmt(h.bet)}!`:p===d?`Push at ${p}. Your bet comes back.`:`${dd}The dealer’s ${d} beats your ${p}.`,good)}
  else bjEnd(B,bet,ret,`${live?`Dealer ${d>21?'busts with '+d:'has '+d}. `:''}${res.map((t,i)=>`Hand ${i+1}: ${t}`).join(' · ')}. ${net>0?`You’re up ${fmt(net)}.`:net<0?`You’re down ${fmt(-net)}.`:'You break even.'}`,good)}
-function bjHTML(){const B=bjS(),live=B&&!B.done,H=bjH();
+function bjHTML(){const B=bjS(),live=B&&!B.done,H=bjH();if(bjBanned()&&!live)return`<div class="pan caught"><div class="cico">🕴️</div><h3>You’ve been backed off blackjack</h3><p>The pit boss won’t deal to you for ${(cas().bjban-S.day)} more day${cas().bjban-S.day>1?'s':''}. Poker and roulette are still open.</p></div>`;
  const hand=(h,hide)=>`<div class="hand">${h.map((c,i)=>cardHTML(c,hide&&i===1,i)).join('')}</div>`;
  const many=B&&B.hs.length>1;
  const you=B?`<div class="bjhands">${B.hs.map((h,i)=>`<div class="bjh${many&&live&&i===B.cur?' cur':''}${B.done&&many?h.ret>h.bet?' won':h.ret<h.bet?' lost':'':''}">${hand(h.c)}<div class="tline">${many?`Hand ${i+1} · `:'You · '}<b>${bjv(h.c)}</b> · ${fmt(h.bet)}${h.st==='bust'?' · bust':h.dbl?' · doubled':''}</div></div>`).join('')}</div>`:'<div class="hand"></div><div class="tline">You</div>';
  return`<div class="felt"><div class="tline">Dealer${B?` · <b>${live?(B.d[0].r===1?'A':Math.min(10,B.d[0].r))+' showing':bjv(B.d)}</b>`:''}</div>${B?hand(B.d,live):'<div class="hand"><span class="pc back"></span><span class="pc back"></span></div>'}
  <div class="tmid">Blackjack pays 3 to 2 · Dealer stands on 17 · Split pairs up to 4 hands</div>
  ${you}
+ ${cas().shoe&&counting()?countHTML():''}
  ${B&&B.done?`<p class="res ${B.good>0?'pos':B.good<0?'neg':''}">${B.msg}</p>`:''}</div>
- ${live?`<div class="acts big"><button class="btn" data-bj="hit">Hit</button><button class="btn" data-bj="stand">Stand</button>${H.c.length===2&&!H.sa?`<button class="btn ghost" data-bj="double" ${S.cash<H.bet?'disabled':''}>Double · ${fmt(H.bet)}</button>`:''}${bjCanSplit()?`<button class="btn ghost" data-bj="split">Split · ${fmt(H.bet)}</button>`:''}</div>`:`${chipsHTML()}<div class="acts big"><button class="btn" data-bj="deal" ${betNow()?'':'disabled'}>Deal · ${fmt(betNow())}</button></div>`}`}
+ ${live?`<div class="acts big"><button class="btn" data-bj="hit">Hit</button><button class="btn" data-bj="stand">Stand</button>${H.c.length===2&&!H.sa?`<button class="btn ghost" data-bj="double" ${S.cash<H.bet?'disabled':''}>Double · ${fmt(H.bet)}</button>`:''}${bjCanSplit()?`<button class="btn ghost" data-bj="split">Split · ${fmt(H.bet)}</button>`:''}</div>`:`${chipsHTML()}<div class="acts big"><button class="btn" data-bj="deal" ${betNow()?'':'disabled'}>Deal · ${fmt(betNow())}</button>${counting()?'':'<button class="btn ghost" data-ch="count">🧠 Count cards</button>'}</div>`}`}
 /* poker: Texas Hold'em at a table of house regulars, with buy-ins from $1K to $100B */
 const PKT=[
  {n:'Starter table',bi:1e3,room:0},{n:'Main floor',bi:1e4,room:0},{n:'Big stack table',bi:1e5,room:0},{n:'Million-dollar table',bi:1e6,room:0},
@@ -2583,17 +2595,17 @@ function pkMove(type){const P=pk();if(!P||P.st!=='you')return;const s=P.seats[0]
  P.turn=1;P.st='bet';pkRun()}
 function pkHTML(){const P=pk();
  if(!P)return PKROOM.map(([rn,key,need],ri)=>{const open=!key||ul(key);return`<div class="pan pkroom${ri?' hr':''}"><h3>${ri?'💎 ':''}${rn}</h3>${open?'':`<p class="hint">🔒 ${need}</p>`}<div class="pkts">${PKT.map((T,t)=>T.room!==ri?'':`<div class="pkt${open?'':' locked'}"><b>${T.n}</b><span>Buy-in <strong>${fmt(T.bi)}</strong></span><span class="hint">Blinds ${chipLbl(T.bi/200)} / ${chipLbl(T.bi/100)} · 3 regulars seated</span><button class="btn" data-pks="${t}" ${open&&S.cash>=T.bi?'':'disabled'}>${open?S.cash>=T.bi?'Sit down':'Need '+fmt(T.bi):'Locked'}</button></div>`).join('')}</div></div>`}).join('')+'<p class="hint">Texas Hold’em against the house regulars. Your buy-in becomes your chips; cash out whenever a hand is over. The house takes 5% of each pot that sees a flop, up to 3 big blinds.</p>';
- const T=PKT[P.t],you=P.seats[0],inHand=P.st!=='done',toCall=Math.max(0,P.curBet-you.bet);
- const seat=s=>{const i=P.seats.indexOf(s),show=s.you||s.show;return`<div class="seat${s.fold?' fold':''}${P.st==='done'&&s.won>0?' win':''}${inHand&&P.turn===i&&P.st==='you'&&s.you?' turn':''}"><div class="sav">${s.av}${P.btn===i?'<i class="dbtn">D</i>':''}</div><div class="snm">${esc(s.n)}</div><div class="sst">${fmt(s.stack)}</div>
-  <div class="hand sm">${s.h?s.h.map((c,k)=>cardHTML(c,!show||s.fold&&!s.you,k)).join(''):''}</div>${s.show&&s.sc?`<div class="shn">${HN[hcat(s.sc)]}</div>`:''}<div class="sact">${s.won>0&&P.st==='done'?'Won '+chipLbl(s.won):s.act||'&nbsp;'}</div>${s.bet&&inHand?`<div class="sbet">${chipLbl(s.bet)}</div>`:''}</div>`};
+ const T=PKT[P.t],you=P.seats[0],inHand=P.st!=='done',mk=P.marked,toCall=Math.max(0,P.curBet-you.bet);
+ const seat=s=>{const i=P.seats.indexOf(s),show=s.you||s.show||mk;return`<div class="seat${s.fold?' fold':''}${P.st==='done'&&s.won>0?' win':''}${inHand&&P.turn===i&&P.st==='you'&&s.you?' turn':''}"><div class="sav">${s.av}${P.btn===i?'<i class="dbtn">D</i>':''}</div><div class="snm">${esc(s.n)}</div><div class="sst">${fmt(s.stack)}</div>
+  <div class="hand sm">${s.h?s.h.map((c,k)=>cardHTML(c,!show||s.fold&&!s.you&&!mk,k)).join(''):''}</div>${s.show&&s.sc?`<div class="shn">${HN[hcat(s.sc)]}</div>`:''}<div class="sact">${s.won>0&&P.st==='done'?'Won '+chipLbl(s.won):s.act||'&nbsp;'}</div>${s.bet&&inHand?`<div class="sbet">${chipLbl(s.bet)}</div>`:''}</div>`};
  const half=P.curBet+Math.max(P.minRaise,Math.round((P.pot+toCall)*.5/P.bb)*P.bb),full=P.curBet+Math.max(P.minRaise,Math.round((P.pot+toCall)/P.bb)*P.bb),cap=you.bet+you.stack;
- return`<div class="pkhead"><b>${T.n}</b><span class="hint">Blinds ${chipLbl(P.bb/2)} / ${chipLbl(P.bb)} · hand ${P.hand} · in for ${fmt(P.inv)}</span></div>
+ return`<div class="pkhead"><b>${T.n}</b>${mk?'<span class="mkd">🃏 Marked deck</span>':''}<span class="hint">Blinds ${chipLbl(P.bb/2)} / ${chipLbl(P.bb)} · hand ${P.hand} · in for ${fmt(P.inv)}</span></div>
  <div class="felt pkf"><div class="opps">${P.seats.slice(1).map(seat).join('')}</div>
  <div class="board">${[0,1,2,3,4].map(k=>P.board[k]?cardHTML(P.board[k],false,k):'<span class="pc slot"></span>').join('')}</div><div class="pot">Pot <b>${fmt(P.pot)}</b></div>
  ${P.st==='done'&&P.msg?`<p class="res ${P.win>0?'pos':P.win<0?'neg':''}">${P.msg}</p>`:P.join&&P.join.length?`<p class="tmid">${P.join.join(' and ')} sat down.</p>`:''}
  <div class="me">${seat(you)}</div></div>
  ${P.st==='you'?`<div class="acts big pkacts">${toCall?`<button class="btn ghost" data-pkm="fold">Fold</button>`:''}<button class="btn" data-pkm="call">${toCall?'Call '+chipLbl(Math.min(toCall,you.stack)):'Check'}</button>${cap>P.curBet&&you.stack>toCall?`${half<cap?`<button class="btn" data-pkm="half">${P.curBet?'Raise':'Bet'} ${chipLbl(half)}</button>`:''}${full<cap&&full!==half?`<button class="btn" data-pkm="pot">${P.curBet?'Raise':'Bet'} ${chipLbl(full)}</button>`:''}<button class="btn ghost" data-pkm="allin">All in ${chipLbl(cap)}</button>`:''}</div>`
- :`<div class="acts big">${you.stack>=P.bb?`<button class="btn" data-pkd>Deal next hand</button>`:S.cash>=T.bi?`<button class="btn" data-pkr>Rebuy · ${fmt(T.bi)}</button>`:''}<button class="btn ghost" data-pkl>Leave table · cash out ${fmt(you.stack)}</button></div>`}`}
+ :`<div class="acts big">${you.stack>=P.bb?`<button class="btn" data-pkd>Deal next hand</button>`:S.cash>=T.bi?`<button class="btn" data-pkr>Rebuy · ${fmt(T.bi)}</button>`:''}<button class="btn ghost" data-pkl>Leave table · cash out ${fmt(you.stack)}</button>${mk?'':'<button class="btn ghost" data-ch="mark">🃏 Mark the deck</button>'}</div>`}`}
 
 /* roulette: single zero */
 const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
@@ -2607,7 +2619,7 @@ function rlClear(){const R=rl();if(R.spin)return;for(const k in R.bets)S.cash+=R
 function rlSpin(){const R=rl();if(R.spin||!Object.keys(R.bets).length)return;const n=Math.floor(Math.random()*37),idx=WHEEL.indexOf(n);R.from=R.ang;R.ang=Math.ceil(R.ang/360)*360+360*5-idx*360/37;R.n=n;R.spin=1;rlTimer=setTimeout(rlSettle,RM.matches?50:3300)}
 function rlSettle(){const R=rl();rlTimer=null;if(!R.spin)return;R.spin=0;const n=R.n;let bet=0,ret=0;for(const k in R.bets){bet+=R.bets[k];ret+=R.bets[k]*rlMult(k,n)}
  if(Object.keys(R.bets).some(k=>k[0]==='n'&&+k.slice(1)===n))stat().lucky=1;
- S.cash-=0;casPay(bet,ret);R.hist.unshift(n);R.hist.length=Math.min(R.hist.length,12);R.msg=[n,ret-bet];R.bets={};if(S.page==='casino')renderCas()}
+ S.cash-=0;casPay(bet,ret);R.hist.unshift(n);R.posted=0;R.hist.length=Math.min(R.hist.length,12);R.msg=[n,ret-bet];R.bets={};if(S.page==='casino')renderCas()}
 const rlCol=n=>n===0?'#1f8a4c':RED.has(n)?'#c2183a':'#14161a';
 function wheelSVG(){const a=360/37;return`<svg viewBox="-110 -110 220 220" class="wheel"><circle r="108" fill="#5a3418"/><circle r="100" fill="#8a5a2b"/><g id="rlw" style="transform:rotate(${rl().spin?rl().from:rl().ang}deg)">${WHEEL.map((n,i)=>{const t0=(i*a-a/2-90)*Math.PI/180,t1=(i*a+a/2-90)*Math.PI/180,p=(r,t)=>`${(r*Math.cos(t)).toFixed(2)} ${(r*Math.sin(t)).toFixed(2)}`,tm=(i*a-90)*Math.PI/180;
  return`<path d="M${p(96,t0)}A96 96 0 0 1 ${p(96,t1)}L${p(62,t1)}A62 62 0 0 0 ${p(62,t0)}z" fill="${rlCol(n)}" stroke="#d4a017" stroke-width=".6"/><text x="${(84*Math.cos(tm)).toFixed(1)}" y="${(84*Math.sin(tm)).toFixed(1)}" transform="rotate(${i*a} ${(84*Math.cos(tm)).toFixed(1)} ${(84*Math.sin(tm)).toFixed(1)})" font-size="8" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-weight="700">${n}</text>`}).join('')}<circle r="62" fill="#3a2410"/><circle r="40" fill="#8a5a2b" stroke="#d4a017"/>${[0,1,2,3].map(k=>`<path d="M0 0L${(38*Math.cos(k*Math.PI/2)).toFixed(1)} ${(38*Math.sin(k*Math.PI/2)).toFixed(1)}" stroke="#d4a017" stroke-width="5" stroke-linecap="round"/>`).join('')}<circle r="8" fill="#ffd66b"/></g><path d="M0 -104l-6 -6h12z" fill="#ffd66b" stroke="#14161a"/><circle cx="0" cy="-70" r="4" fill="#fff" class="ball"/></svg>`}
@@ -2615,7 +2627,7 @@ function rlHTML(){const R=rl(),bt=Object.values(R.bets).reduce((a,b)=>a+b,0),chi
  const cell=n=>`<button class="rn" style="--c:${rlCol(n)}" data-rl="n${n}" ${R.spin?'disabled':''}>${n}${chip('n'+n)}</button>`;
  let grid='';for(let r=3;r>=1;r--)for(let c=0;c<12;c++)grid+=cell(c*3+r);
  return`<div class="felt rlt"><div class="rltop">${wheelSVG()}<div class="rlside">${R.spin?'<p class="tmid">Spinning…</p>':R.msg?`<p class="res ${R.msg[1]>0?'pos':R.msg[1]<0?'neg':''}"><span class="rball" style="--c:${rlCol(R.msg[0])}">${R.msg[0]}</span> ${R.msg[1]>0?`You win ${fmt(R.msg[1])}!`:R.msg[1]<0?`You lose ${fmt(-R.msg[1])}.`:'You break even.'}</p>`:'<p class="tmid">Tap the table to place chips, then spin.</p>'}
- <div class="rlhist">${R.hist.map(n=>`<span style="--c:${rlCol(n)}">${n}</span>`).join('')}</div><p class="hint">On the table: <b>${fmt(bt)}</b></p></div></div>
+ <div class="rlhist">${R.hist.map(n=>`<span style="--c:${rlCol(n)}">${n}</span>`).join('')}</div><p class="hint">On the table: <b>${fmt(bt)}</b></p>${!R.spin&&R.msg&&!R.posted&&betNow()&&S.cash>=betNow()?`<button class="btn ghost" data-ch="post">🤏 Past-post ${chipLbl(betNow())} on ${R.msg[0]}</button>`:''}</div></div>
  <div class="rlboard"><button class="rn zero" style="--c:#1f8a4c" data-rl="n0" ${R.spin?'disabled':''}>0${chip('n0')}</button><div class="rlgrid">${grid}</div></div>
  <div class="rlout">${Object.keys(RLB).map(k=>`<button class="ro${k==='red'?' red':k==='black'?' blk':''}" data-rl="${k}" ${R.spin?'disabled':''}>${RLB[k][0]}<small>${RLB[k][1]-1} to 1</small>${chip(k)}</button>`).join('')}</div>
  <p class="hint">A single number pays 35 to 1.</p></div>
@@ -2644,7 +2656,7 @@ function sbPlay(g){const L=LBY[g.lg],o=g.o;let sa,sbb;
  if(L.soc){const ps=l=>{let k=0,p=Math.exp(-l),s=p;const u=Math.random();while(u>s&&k<12){k++;p*=l/k;s+=p}return k};sa=ps(o.la);sbb=ps(o.lb)}
  else{const D=o.md+L.sdd*gauss(),T=Math.max(1,o.mt+L.sdt*gauss());sa=Math.max(0,Math.round((T+D)/2));sbb=Math.max(0,Math.round((T-D)/2));if(sa===sbb){if(D>=0)sa++;else sbb++}}
  return[sa,sbb]}
-function sbStep(offline){const G=sb();let won=0,lost=0,n=0;
+function sbStep(offline){const G=sb();if(cas().heat)cas().heat=Math.max(0,cas().heat-3);let won=0,lost=0,n=0;
  for(const g of G.games.filter(g=>g.day<=S.day)){const[a,b]=sbPlay(g),tot=a+b;g.sc=[a,b];
   for(const bt of G.bets.filter(x=>x.gid===g.id)){const ok=bt.pick==='A'?a>b:bt.pick==='B'?b>a:bt.pick==='D'?a===b:bt.pick==='O'?tot>g.o.line:tot<g.o.line,ret=ok?bt.amt*bt.dec:0;casPay(bt.amt,ret);bt.ret=ret;n++;if(ok)won+=ret-bt.amt;else lost+=bt.amt;g.my=(g.my||[]).concat(bt)}
   G.bets=G.bets.filter(x=>x.gid!==g.id);G.res.unshift(g);}
@@ -2660,18 +2672,72 @@ function sbHTML(){sbEnsure();const G=sb(),when=d=>d-S.day===1?'Tomorrow':`In ${d
  const open=G.bets.length?`<div class="pan"><h3>Your open bets</h3>${G.bets.map(bt=>{const g=G.games.find(x=>x.id===bt.gid);return g?`<p class="brow2"><span>${pickName(g,bt.pick)} <small>${g.b} at ${g.a} · ${when(g.day)}</small></span><b>${fmt(bt.amt)} → ${fmt(bt.amt*bt.dec)}</b></p>`:''}).join('')}</div>`:'';
  const res=G.res.length?`<div class="pan"><h3>Final scores</h3>${G.res.map(g=>{const L=LBY[g.lg],my=(g.my||[]).reduce((a,x)=>a+x.ret-x.amt,0);return`<p class="brow2"><span>${L.ic} ${g.b} <b>${g.sc[1]}</b> · ${g.a} <b>${g.sc[0]}</b></span>${g.my?`<b class="${my>=0?'pos':'neg'}">${my>=0?'+':'−'}${fmt(Math.abs(my))}</b>`:''}</p>`}).join('')}</div>`:'';
  return`${chipsHTML()}<p class="hint">Tap a pick to bet the chip amount. Games are played on the day shown, even while you’re away. The first team listed is the visitor.</p><div class="games">${games}</div>${open}${res}`}
+/* playing dirty: count cards at blackjack, mark the poker deck, past-post at roulette.
+   Each one is a quick pass/fail minigame. Counting gets you backed off; real cheating brings security and the police. */
+const hl=c=>c.r>=2&&c.r<=6?1:c.r>=7&&c.r<=9?0:-1;
+function newShoe(){const c=[];for(let k=0;k<6;k++)c.push(...deck52());for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}const o=cas().shoe;cas().shoe={c,rc:0,id:(o?o.id:0)+1};return cas().shoe}
+function bjCard(seen=true){let sh=cas().shoe;if(!sh||!sh.c.length)sh=newShoe();const c=sh.c.pop();if(seen)sh.rc+=hl(c);return c}
+const counting=()=>{const sh=cas().shoe;return!!sh&&cas().cnt===sh.id};
+function countHTML(){const sh=cas().shoe,dl=Math.max(.5,sh.c.length/52),tc=sh.rc/dl,edge=-.5+.5*tc;
+ return`<div class="cntbar${tc>=2?' hot':tc<=-1?' cold':''}"><span>🧠 Running count <b>${sh.rc>0?'+':''}${sh.rc}</b></span><span>True count <b>${tc>0?'+':''}${tc.toFixed(1)}</b></span><span>${dl.toFixed(1)} decks left</span><span>Your edge <b>${edge>0?'+':''}${edge.toFixed(1)}%</b> · ${tc>=2?'bet big':tc<=0?'bet small':'bet normal'}</span></div>`}
+const heat=()=>cas().heat||0;
+const banned=()=>(cas().ban||0)>S.day,bjBanned=()=>(cas().bjban||0)>S.day;
+let chT0=0;
+function chStart(kind){const C=cas();if(C.ch||C.caught||banned())return;const h=heat();
+ if(kind==='count'){if(bjBanned()||counting()||(C.bj&&!C.bj.done))return;const n=8+Math.floor(h/20),cards=deck52().slice(0,n),ans=cards.reduce((a,c)=>a+hl(c),0),opts=new Set([ans]);
+  while(opts.size<4)opts.add(ans+pick([-3,-2,-1,1,2,3]));C.ch={kind,cards,ans,opts:[...opts].sort((a,b)=>a-b),ms:Math.max(380,750-h*3),views:0};return}
+ let w=.2-h*.001,D=Math.max(650,1100-h*4);
+ if(kind==='mark'){const P=pk();if(!P||P.st!=='done'||P.marked)return;w-=PKT[P.t].room*.03}
+ if(kind==='post'){const R=rl();if(R.spin||!R.msg||R.posted||S.cash<betNow()||!betNow())return;w-=.03}
+ w=Math.max(.07,w);C.ch={kind,w,z:.12+Math.random()*(.76-w),D}}
+function chTiming(){const C=cas(),ch=C.ch;if(!ch||ch.kind==='count')return;const D=ch.D,el=(performance.now()-chT0)%(2*D),pos=el<D?el/D:2-el/D;chResolve(pos>=ch.z&&pos<=ch.z+ch.w)}
+function chAnswer(v){const ch=cas().ch;if(!ch||ch.kind!=='count')return;chResolve(v===ch.ans)}
+function chResolve(ok){const C=cas(),ch=C.ch;delete C.ch;const st=stat();
+ if(ok){st.cheatOK=(st.cheatOK||0)+1;
+  if(ch.kind==='count'){C.heat=Math.min(100,heat()+8);if(!cas().shoe)newShoe();C.cnt=cas().shoe.id;toast('You’re counting','You’ll see the count until the dealer shuffles the shoe. Bet big when it runs hot.','good')}
+  if(ch.kind==='mark'){C.heat=Math.min(100,heat()+15);pk().marked=1;toast('The deck is marked','You can read every card at this table until you leave.','good')}
+  if(ch.kind==='post'){const R=rl(),b=betNow(),n=R.msg[0];C.heat=Math.min(100,heat()+20);S.cash-=b;casPay(b,b*36);R.posted=1;R.msg=[n,R.msg[1]+b*35];toast('Nobody saw a thing',`You slid ${fmt(b)} onto ${n} after the ball landed. It paid ${fmt(b*35)}.`,'good')}
+  return}
+ st.busted=(st.busted||0)+1;
+ if(ch.kind==='count'){C.bjban=S.day+14;C.heat=Math.min(100,heat()+20);delete C.cnt;
+  C.caught={t:'The pit boss backed you off',x:'“We think you’re a little too good at this game.” Counting cards isn’t a crime, but the casino can refuse to deal to you. You’re banned from blackjack for 14 days.',legal:1};log('Caught counting cards. Banned from blackjack for 14 days.');return}
+ let lost=0,stake;
+ if(ch.kind==='mark'){const P=pk();lost=P.seats[0].stack;stake=PKT[P.t].bi;casPay(P.inv,0);delete C.pk}
+ else{const b=betNow();stake=b*10;lost=Math.min(S.cash,b);S.cash-=lost;casPay(lost,0)}
+ const fine=Math.round(Math.max(25000,stake*3));C.ban=S.day+60;C.heat=60;delete C.cnt;S.me.fame=clamp(S.me.fame-3);S.me.happy=clamp(S.me.happy-5);
+ C.caught={t:ch.kind==='mark'?'Security caught you marking cards':'Security caught you past-posting',x:`${ch.kind==='mark'?'A dealer spotted the marks on the deck.':'The eye in the sky saw your chip move.'} Security ${lost?`took ${fmt(lost)} in chips, `:''}banned you from the casino for 60 days and called the police. You’re charged with cheating at gambling.`,fine,law:Math.round(Math.max(5000,fine*.3))};
+ log(`Caught cheating at the casino. Banned for 60 days and charged by the police.`)}
+function chCaught(c){const C=cas(),K=C.caught;if(!K)return;delete C.caught;if(K.legal)return;
+ if(c==='pay'){S.cash-=K.fine;toast('You paid the fine',`${fmt(K.fine)} to the court. The case is closed.`,'bad');log(`Pleaded guilty to cheating and paid a ${fmt(K.fine)} fine.`)}
+ else{S.cash-=K.law;if(Math.random()<.6){toast('Case dismissed',`Your lawyer got the charges dropped. Legal fees: ${fmt(K.law)}.`,'good');log('A lawyer got the cheating charges dropped.')}
+  else{const f=Math.round(K.fine*1.5);S.cash-=f;S.me.fame=clamp(S.me.fame-6);toast('Guilty',`The jury convicted you. You paid ${fmt(K.law)} in legal fees and a ${fmt(f)} fine, and the headlines cost you 6 fame.`,'bad');log(`Convicted of cheating at the casino: ${fmt(f)} fine plus legal fees.`)}}}
+function chHTML(){const C=cas(),ch=C.ch;
+ if(ch.kind==='count'){const first=!ch.views++,tot=ch.cards.length*ch.ms;
+  return`<div class="felt chg"><div class="tmid">Count the cards as they’re dealt</div><p class="chrule">2 to 6 are <b>+1</b> · 7, 8, 9 are <b>0</b> · tens, faces and aces are <b>−1</b></p>
+  <div class="chstack">${first?ch.cards.map((c,i)=>`<div class="chc" style="animation-duration:${ch.ms}ms;animation-delay:${i*ch.ms}ms">${cardHTML(c,false,0)}</div>`).join(''):'<span class="pc back"></span>'}</div>
+  <div class="chq" style="animation-delay:${first?tot:0}ms"><p><b>What’s the running count?</b></p><div class="acts big">${ch.opts.map(v=>`<button class="btn" data-cha="${v}">${v>0?'+':''}${v}</button>`).join('')}</div></div></div>
+  <div class="acts"><button class="btn ghost" data-chx>Back out</button></div>`}
+ const T={mark:['Mark the deck','Wait until the dealer looks away, then nick the cards. Tap when the needle is in the green.'],post:['Past-post a chip',`Slide ${fmt(betNow())} onto ${rl().msg[0]} while the dealer is paying out. Tap when the needle is in the green.`]}[ch.kind];
+ return`<div class="felt chg"><div class="tmid">${T[0]}</div><p class="chrule">${T[1]}</p><div class="chmeter"><div class="zone" style="left:${ch.z*100}%;width:${ch.w*100}%"></div><div class="needle" style="animation-duration:${ch.D}ms"></div></div>
+ <div class="acts big" style="width:100%;max-width:420px"><button class="btn" data-chn>Now!</button></div><p class="hint">Miss, and security takes it from here.</p></div><div class="acts"><button class="btn ghost" data-chx>Back out</button></div>`}
+function caughtHTML(){const K=cas().caught;
+ return`<div class="pan caught"><div class="cico">${K.legal?'🕴️':'🚓'}</div><h3>${K.t}</h3><p>${K.x}</p>${K.legal?`<div class="acts big"><button class="btn" data-cg="ok">Leave the table</button></div>`:
+ `<div class="acts big"><button class="btn" data-cg="pay">Plead guilty · pay ${fmt(K.fine)}</button><button class="btn ghost" data-cg="law">Hire a lawyer · ${fmt(K.law)}<small>60% chance it’s dropped, otherwise a ${fmt(K.fine*1.5)} fine and −6 fame</small></button></div>`}</div>`}
+function heatHTML(){const h=heat();if(!h&&!stat().cheatOK)return'';return`<div class="heat"><span>🕵️ Pit boss attention</span><div class="hbar"><i style="width:${h}%"></i></div><b>${h<25?'Low':h<55?'Watching':h<80?'High':'Red hot'}</b></div>`}
 /* the casino page */
 function casPage(){const sub=S.csub==='vp'?'pk':S.csub||'bj',C=cas().st;const SUBS=[['bj','🃏 Blackjack'],['pk','♠️ Poker'],['rl','🎡 Roulette'],['sb','🏟️ Sportsbook']];
  if(rl().spin&&!rlTimer)rlSettle();
  return`<div class="sh"><h2>Lucky Mogul Casino</h2><p>The house always has a small edge. Play for fun, and only bet what you can afford to lose.</p></div>
  <div class="pstats"><div><span>Cash</span><b>${fmt(S.cash)}</b></div><div><span>Won</span><b class="pos">+${fmt(C.won)}</b></div><div><span>Lost</span><b class="neg">−${fmt(C.lost)}</b></div><div><span>Biggest win</span><b>${fmt(C.big)}</b></div></div>
  <div class="seg subnav">${SUBS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>
- ${sub==='pk'?pkHTML():sub==='rl'?rlHTML():sub==='sb'?sbHTML():bjHTML()}`}
+ ${heatHTML()}
+ ${cas().caught?caughtHTML():cas().ch?chHTML():sub!=='sb'&&banned()?`<div class="pan caught"><div class="cico">🚫</div><h3>You’re banned from the casino floor</h3><p>Security has your photo. You can come back in ${cas().ban-S.day} day${cas().ban-S.day>1?'s':''}. The sportsbook still takes your bets online.</p></div>`:sub==='pk'?pkHTML():sub==='rl'?rlHTML():sub==='sb'?sbHTML():bjHTML()}`}
 let lastCasDraw=-1;
-function renderCas(){lastCasDraw=S.day;const el=$('#casino');if(!el)return;const old=new Set([...el.querySelectorAll('.pc[data-k]')].map(e=>e.dataset.k));el.innerHTML=casPage();for(const e of el.querySelectorAll('.pc[data-k]'))if(old.has(e.dataset.k))e.style.animation='none';const R=rl();if(R.spin){const w=document.getElementById('rlw');if(w)requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='transform 3.2s cubic-bezier(.15,.6,.2,1)';w.style.transform=`rotate(${R.ang}deg)`}))}}
+function renderCas(){lastCasDraw=S.day;const el=$('#casino');if(!el)return;const old=new Set([...el.querySelectorAll('.pc[data-k]')].map(e=>e.dataset.k));el.innerHTML=casPage();for(const e of el.querySelectorAll('.pc[data-k]'))if(old.has(e.dataset.k)&&!e.closest('.chc'))e.style.animation='none';if(el.querySelector('.needle'))chT0=performance.now();const R=rl();if(R.spin){const w=document.getElementById('rlw');if(w)requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='transform 3.2s cubic-bezier(.15,.6,.2,1)';w.style.transform=`rotate(${R.ang}deg)`}))}}
 $('#casino').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(d.csub){S.csub=d.csub;renderCas();return}
- if(d.chip){S.cb=+d.chip}
+ if(d.ch){chStart(d.ch)}else if(d.cha!=null)chAnswer(+d.cha);else if(t.hasAttribute('data-chn'))chTiming();else if(t.hasAttribute('data-chx'))delete cas().ch;else if(d.cg)chCaught(d.cg);
+ else  if(d.chip){S.cb=+d.chip}
  else if(d.bj){({deal:bjDeal,hit:bjHit,stand:bjStand,double:bjDouble,split:bjSplit})[d.bj]()}
  else if(d.pks!=null)pkSit(+d.pks);else if(d.pkm)pkMove(d.pkm);else if(t.hasAttribute('data-pkd'))pkDeal();else if(t.hasAttribute('data-pkr'))pkRebuy();else if(t.hasAttribute('data-pkl'))pkLeave();
  else if(d.rl)rlPlace(d.rl);else if(t.hasAttribute('data-rlspin'))rlSpin();else if(t.hasAttribute('data-rlclear'))rlClear();
@@ -3028,6 +3094,8 @@ const ACH=[
  ['bjnat','Natural 21','Get a blackjack on the deal','b','Casino',()=>[stat().bjnat?1:0,1]],
  ['royal','Royal flush','Win a poker hand with a royal flush','p','Casino',()=>[stat().royal?1:0,1]],
  ['lucky','Lucky number','Hit a single number in roulette','s','Casino',()=>[stat().lucky?1:0,1]],
+ ['counter','Card counter','Pass a card-counting check at blackjack','s','Casino',()=>[stat().cheatOK?1:0,1]],
+ ['busted','Busted','Get caught playing dirty at the casino','b','Casino',()=>[stat().busted?1:0,1]],
  ['house','Beat the house','Win $1 million more than you lose at the casino','g','Casino',()=>[Math.max(0,stat().casino||0),1e6]],
  ['nw1k','Pocket change','Reach $1,000 net worth','b','Money',()=>[NW(),1e3]],
  ['nw100k','Six figures','Reach $100,000 net worth','b','Money',()=>[NW(),1e5]],
