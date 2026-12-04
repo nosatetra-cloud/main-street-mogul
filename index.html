@@ -131,6 +131,7 @@ body.casino-page .street,body.casino-page #hoods,body.casino-page main,body.casi
 .pan.caught{text-align:center;border:2px solid var(--red);margin:8px 0 12px}.cico{font-size:44px}.pan.caught h3{margin:4px 0 6px}.pan.caught .btn small{display:block;font-weight:500;font-size:12px;opacity:.8}.pan.caught .acts .btn{min-height:56px}
 
 .bjhands{display:flex;gap:10px 14px;flex-wrap:wrap;justify-content:center}.bjh{padding:6px 4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;transition:box-shadow .2s,opacity .2s}.bjh.cur{box-shadow:0 0 0 2px #ffd66b;background:rgba(0,0,0,.18)}.bjh.won{box-shadow:0 0 0 2px #7dffb5}.bjh.lost{opacity:.6}
+.mkopen{margin:4px 0 10px}.mkpan{margin:4px 0 12px}.mkpan h3{display:flex;align-items:center;justify-content:space-between;gap:8px}.mkx{min-height:32px;padding:0 10px;font-size:13px}.mkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.mkrow small{display:block;color:var(--mut);font-size:13px}.mkrow .btn{flex:none;min-height:42px}.mkrow.held b{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.chips>span{font-weight:700;color:var(--mut);margin-right:2px}.chips .cbet{color:var(--ink);font-size:18px;display:block}.cclr{min-height:40px;padding:0 14px}.chint{margin:-6px 0 8px;font-size:12px}
 .chip{--c:#e6261f;width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:12px;background:radial-gradient(circle,var(--c) 0 52%,#fff 53% 58%,var(--c) 59%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.0),0 0 0 3px var(--c),0 3px 6px rgba(0,0,0,.3);background-image:radial-gradient(circle,var(--c) 0 50%,transparent 51%),repeating-conic-gradient(#fff 0 12deg,var(--c) 12deg 45deg);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .chip[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #ffd66b,0 6px 12px rgba(0,0,0,.35)}
@@ -629,7 +630,7 @@ const hasTier=t=>units().some(u=>u.b.tier>=t);
 const openCities=()=>CITIES.filter(c=>S.cities[c.id]).map(c=>cityOf(c.id));
 const where=(b,st)=>(st.nm||lc(nmS(b,st)))+(openCities().length>1?' in '+cityOf(st.c).name:'');
 const assets=()=>units().reduce((a,u)=>a+u.st.inv*.5,0)*ownF()+props().reduce((a,p)=>a+p.val,0)+items().reduce((a,i)=>a+i.val,0)+garages().reduce((a,g)=>a+g.paid*.8,0)+isleValue()+portValue()+shortValue()+optValue()+metalValue()+cxValue()+myCoinValue()+(S.me.homeVal||0);
-const netWorth=()=>S.cash+assets()-S.loan;
+const netWorth=()=>S.cash+assets()-S.loan-mkOwe();
 const loanLimit=()=>Math.max(5000,assets()*.6);
 const smartsM=()=>1+(S.me.smarts-50)/250;
 const moodM=()=>S.me.happy<25?.85:1;
@@ -795,7 +796,7 @@ function stepDay(offline){
  const bz=tot;if(S.ipo){const sh=Math.max(0,bz)*(1-S.ipo.own);tot-=sh;S.ipo.paid=(S.ipo.paid||0)+sh}
  stepIslands(offline);stepMarket(offline);stepOrders(offline);tot-=stepShorts(offline);stepOpts(offline);sbStep(offline);uwStep(offline);stepCrypto(offline);stepMetals();{const sk=stakeDay();ist().stake=(ist().stake||0)+sk;tot+=sk}stepBurglary(offline);{const dv=divDay(),rv=stepDrip();ist().div+=dv;tot+=dv-rv-homeCostTotal()}tot+=rentTotal()+isleIncome()-upkeepTotal();tot-=S.loan*rate();
  S.cash+=tot;S.lastDay=tot;S.yr+=tot;S.day++;
- perkRefresh();calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
+ perkRefresh();mkDay(offline);calTick(tot,bz,offline);fdnDay();rivalDay(offline);ipoDay();ensureWeek();
  if(S.cash<0){S.loan-=S.cash;S.cash=0;if(!offline&&!(S.day-(S.lastShort||-99)<15)){S.lastShort=S.day;log('Losing money. The bank is covering shortfalls with a loan.');toast('You are losing money','Check crews and prices: a business in red costs more than it earns.','bad')}}
  S.mods=S.mods.filter(m=>m.until>S.day);
  S.hist.push(netWorth());if(S.hist.length>180)S.hist.shift();
@@ -1284,7 +1285,7 @@ function homesHTML(){
   <p class="meta">${live?`<b>You live here</b> · comfort +${comfort(p)} happiness`:`Rented out · <b class="pos">+${fmt(prent(p))}/day</b>`}</p>
   ${ren.length?`<p class="hint">Renovations</p><div class="renos">${ren.map(r=>{const cost=r[2]*pf(p.c);return`<button class="reno" data-reno="${p.id}|${r[0]}" data-cost="${cost}" ${S.cash<cost?'disabled':''}>${r[1]}<small>${fmt(cost)} → +${fmt(r[3]*pf(p.c))} value</small></button>`}).join('')}</div>`:'<p class="hint">Fully renovated</p>'}
   ${!live&&p.vault!=null?`<p class="hint">Vault security · ${VAULTS[p.vault][1]}</p>${secHTML(p,'data-vsec')}`:''}
-  <div class="acts">${live?'':`<button class="btn" data-movein="${p.id}">Move in</button>`}${live?`<button class="btn" data-goto-res>Manage home</button>`:""}${canVault(p)?`<button class="btn ghost" data-goto-vault2>${p.vault!=null?VAULTS[p.vault][1]:"Add a vault"}</button>`:""}<button class="btn ghost" data-psell="${p.id}">${psell===p.id?'Sure? Sell for '+fmt(p.val*.95):'Sell'}</button></div></div></article>`};
+  <div class="acts">${live?'':`<button class="btn" data-movein="${p.id}">Move in</button>`}${live?`<button class="btn" data-goto-res>Manage home</button>`:""}${canVault(p)?`<button class="btn ghost" data-goto-vault2>${p.vault!=null?VAULTS[p.vault][1]:"Add a vault"}</button>`:""}<button class="btn ghost" data-psell="${p.id}">${mkHeld('p',p.id)?'🏦 Held by the casino':psell===p.id?'Sure? Sell for '+fmt(p.val*.95):'Sell'}</button></div></div></article>`};
  const sale=k=>{const d=pdef(k,cid),price=pprice(k,cid),up=d.renos.reduce((a,r)=>a+(r[3]-r[2])*pf(cid),0);
   return`<article class="pcard"><div class="pic">${houseArt(d.art,d.worn?0:1)}</div><div class="pb"><h3>${d.name}${k==='special'?` <span class="tag">only in ${c.name}</span>`:''}</h3><p class="meta">${d.note}</p>
   <p class="meta">Comfort +${d.joy} happiness${d.fame?` · +${d.fame} fame`:''} · or rent it out for ${fmt(price*RENTY/RY)}/day</p>
@@ -1840,7 +1841,7 @@ function itemsPage(){
  const sub=S.isub||'car',mine=items(),worth=mine.reduce((a,it)=>a+it.val,0),up=upkeepTotal(),gc=garageCap(),gu=garageUsed();
  const nav=`<div class="seg subnav" role="tablist">${ISUBS().map(([k,l])=>`<button data-isub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>`;
  const stats=`<div class="pstats"><div><span>Items owned</span><b>${mine.length}</b></div><div><span>Total value</span><b>${fmt(worth)}</b></div><div><span>Upkeep</span><b class="${up?'neg':''}">${up?'−'+fmt(up)+'/day':'$0'}</b></div><div><span>Garage spaces</span><b>${gu} of ${gc} used</b> <button class="linkbtn" data-goto-garages>Garages</button></div></div>`;
- const own=it=>{const d=idef(it),ch=it.val/it.paid-1;return`<article class="icard own"><div class="pic">${itemArt(d.art||d.set.icon,d.col,d.opts)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">Worth <b>${fmt(it.val)}</b> <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</span> · paid ${fmt(it.paid)}${d.upkeep?` · upkeep ${fmt(it.paid*d.upkeep/RY)}/day`:''}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div></div></article>`};
+ const own=it=>{const d=idef(it),ch=it.val/it.paid-1;return`<article class="icard own"><div class="pic">${itemArt(d.art||d.set.icon,d.col,d.opts)}</div><div class="pb"><h3>${d.name}</h3><p class="meta">Worth <b>${fmt(it.val)}</b> <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${Math.round(ch*100)}%</span> · paid ${fmt(it.paid)}${d.upkeep?` · upkeep ${fmt(it.paid*d.upkeep/RY)}/day`:''}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${mkHeld('i',it.uid)?'🏦 Held by the casino':isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div></div></article>`};
  let body='';
  if(sub==="home")body=residenceHTML();
  else if(sub!=="col"){const sh=SHOP[sub],my=mine.filter(it=>it.cat===sub);
@@ -1849,7 +1850,7 @@ function itemsPage(){
    return`<article class="icard${oc?' has':''}"><div class="pic">${itemArt(art,col,r[7])}${oc?`<span class="ownb">✓ You own ${oc>1?oc:'one'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${r[7]?.note?`<p class="meta note">${r[7].note}</p>`:""}<p class="meta">+${joy} happiness${fame?` · +${fame} fame`:''}${sh.upkeep?` · upkeep ${fmt(price*sh.upkeep/RY)}/day`:''}</p>${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts"><button class="btn" data-ibuy="${sub}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${oc?'Buy another':'Buy'} for ${fmt(price)}</button></div></div></article>`})+lockTease(hn,nx,'items')})()}`}
  else body=`<p class="hint">Collectibles gain value every year. Own every piece in a set for a permanent bonus while you keep them. The rarest pieces only come up at auction, a few months a year. Retro cars need garage space.</p>`+COLL.map(set=>{const have=set.items.filter(r=>mine.some(it=>it.cat==='col'&&it.set===set.id&&it.key===r[0])).length,done=S.sets?.[set.id];
   return`<section class="set"><div class="seth"><h3>${set.name}</h3><span class="${PERK.sets.includes(set.id)?'pos':''}">${have} of ${set.items.length} · ${PERK.sets.includes(set.id)?'Bonus active: ':'Set bonus: '}${SETB[set.id]?SETB[set.id][2]:'+5 fame'}</span></div><div class="igrid small">${set.items.map(r=>{const[k,n,price,col,o]=r,it=mine.find(x=>x.cat==='col'&&x.set===set.id&&x.key===k),noRoom=set.garage&&gu>=gc,auc=o?.auc,live=!auc||aucOn(k);
-   return`<article class="icard${it?' own':''}"><div class="pic">${itemArt(set.icon,col,o)}${auc&&!it?`<span class="aucb${live?' on':''}">${live?'🔨 At auction this month':'Auction only'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${o?.note?`<p class="meta note">${o.note}</p>`:''}${it?`<p class="meta">Worth <b>${fmt(it.val)}</b> · paid ${fmt(it.paid)}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div>`:`${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts">${live?`<button class="btn" data-ibuy="col|${set.id}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${auc?'Bid':'Buy for'} ${fmt(price)}</button>`:`<button class="btn" disabled>Next auction: ${aucNext(k)} · ${fmt(price)}</button>`}</div>`}</div></article>`}).join('')}</div></section>`}).join('');
+   return`<article class="icard${it?' own':''}"><div class="pic">${itemArt(set.icon,col,o)}${auc&&!it?`<span class="aucb${live?' on':''}">${live?'🔨 At auction this month':'Auction only'}</span>`:''}</div><div class="pb"><h3>${n}</h3>${o?.note?`<p class="meta note">${o.note}</p>`:''}${it?`<p class="meta">Worth <b>${fmt(it.val)}</b> · paid ${fmt(it.paid)}</p><div class="acts"><button class="btn ghost" data-isell="${it.uid}">${mkHeld('i',it.uid)?'🏦 Held by the casino':isell===it.uid?'Sure? Sell for '+fmt(it.val*.9):'Sell'}</button></div>`:`${noRoom?'<p class="meta neg">No free garage space</p>':''}<div class="acts">${live?`<button class="btn" data-ibuy="col|${set.id}|${k}" data-cost="${price}" data-block="${noRoom?1:0}" ${S.cash<price||noRoom?'disabled':''}>${auc?'Bid':'Buy for'} ${fmt(price)}</button>`:`<button class="btn" disabled>Next auction: ${aucNext(k)} · ${fmt(price)}</button>`}</div>`}</div></article>`}).join('')}</div></section>`}).join('');
  return`<div class="sh"><h2>Items</h2><p>Cars, aircraft, boats and collections. Buy what you love: they add happiness and fame, and collectibles grow in value.</p></div>${nav}${stats}${body}`;
 }
 function showroom(sh,sub,card){
@@ -1871,7 +1872,7 @@ document.getElementById('items').addEventListener('click',e=>{
   S.cash-=d.price;Object.assign(it,{uid:nextUid(),val:d.price,paid:d.price});items().push(it);m.happy=clamp(m.happy+d.joy);m.fame=clamp(m.fame+d.fame);
   log(`Bought a ${lc(d.name)} for ${fmt(d.price)}.`);toast(`New: ${d.name}`,`+${d.joy} happiness${d.fame?`, +${d.fame} fame`:''}.`,'good');
   if(it.cat==='col'){const set=d.set;S.sets=S.sets||{};if(!S.sets[set.id]&&set.items.every(r=>items().some(x=>x.cat==='col'&&x.set===set.id&&x.key===r[0]))){S.sets[set.id]=1;m.fame=clamp(m.fame+5);m.happy=clamp(m.happy+8);log(`Completed the ${lc(set.name)} collection.`);toast('Collection complete!',`${set.name}: +5 fame and +8 happiness.`,'good')}}}
- else if(t.dataset.isell){const uid=+t.dataset.isell;if(isell!==uid)isell=uid;else{const it=items().find(x=>x.uid===uid),v=it.val*.9;S.cash+=v;S.items=items().filter(x=>x!==it);isell=null;log(`Sold a ${lc(idef(it).name)} for ${fmt(v)}.`);toast('Sold',`${idef(it).name}: +${fmt(v)}.`)}}
+ else if(t.dataset.isell){const uid=+t.dataset.isell;if(mkHeld('i',uid)){toast('Held by the casino','Pay back the marker at the casino cage before selling it.','bad');return}if(isell!==uid)isell=uid;else{const it=items().find(x=>x.uid===uid),v=it.val*.9;S.cash+=v;S.items=items().filter(x=>x!==it);isell=null;log(`Sold a ${lc(idef(it).name)} for ${fmt(v)}.`);toast('Sold',`${idef(it).name}: +${fmt(v)}.`)}}
  else return;
  renderAll();
 });
@@ -2054,7 +2055,7 @@ document.getElementById('props').addEventListener('click',e=>{
  else if(t.dataset.reno){const[id,rid]=t.dataset.reno.split('|'),p=props().find(x=>x.id===id),r=p&&pdef(p.key,p.c).renos.find(x=>x[0]===rid);if(!r||p.done.includes(rid))return;const cost=r[2]*pf(p.c);if(S.cash<cost)return;
   S.cash-=cost;p.val+=r[3]*pf(p.c);p.done.push(rid);if(id===m.liveIn)m.happy=clamp(m.happy+2);log(`Renovated: ${lc(r[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Renovation done',`${r[1]}: the property is now worth ${fmt(p.val)}.`,'good')}
  else if(t.dataset.movein){const p=props().find(x=>x.id===t.dataset.movein);if(!p)return;m.liveIn=p.id;m.happy=clamp(m.happy+Math.max(1,comfort(p)-2));log(`Moved into the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`);toast('You moved',`Home is now the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}.`,'good')}
- else if(t.dataset.psell){const id=t.dataset.psell;if(psell!==id)psell=id;else{const p=props().find(x=>x.id===id),v=p.val*.95;if(vaultShort(p)){psell=null;toast("Empty the vault first","Sell some gold, silver or diamonds, or build a vault in another mansion, before selling this one.","bad");renderAll();return}S.cash+=v;S.props=props().filter(x=>x!==p);if(m.liveIn===id)m.liveIn=null;psell=null;log(`Sold the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name} for ${fmt(v)}.`);toast('Property sold',`+${fmt(v)} after agent fees.`)}}
+ else if(t.dataset.psell){const id=t.dataset.psell;if(mkHeld('p',id)){toast('Held by the casino','Pay back the marker at the casino cage before selling it.','bad');return}if(psell!==id)psell=id;else{const p=props().find(x=>x.id===id),v=p.val*.95;if(vaultShort(p)){psell=null;toast("Empty the vault first","Sell some gold, silver or diamonds, or build a vault in another mansion, before selling this one.","bad");renderAll();return}S.cash+=v;S.props=props().filter(x=>x!==p);if(m.liveIn===id)m.liveIn=null;psell=null;log(`Sold the ${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name} for ${fmt(v)}.`);toast('Property sold',`+${fmt(v)} after agent fees.`)}}
  else return;
  renderAll();
 });
@@ -2889,17 +2890,50 @@ function caughtHTML(){const K=cas().caught;
  `<div class="acts big"><button class="btn" data-cg="pay">Plead guilty · pay ${fmt(K.fine)}</button><button class="btn ghost" data-cg="law">Hire a lawyer · ${fmt(K.law)}<small>60% chance it’s dropped, otherwise a ${fmt(K.fine*1.5)} fine and −6 fame</small></button></div>`}</div>`}
 function heatHTML(){const h=heat();if(!h&&!stat().cheatOK)return'';return`<div class="heat"><span>🕵️ Pit boss attention</span><div class="hbar"><i style="width:${h}%"></i></div><b>${h<25?'Low':h<55?'Watching':h<80?'High':'Red hot'}</b></div>`}
 /* the casino page */
+/* ---------- casino markers: put up a home or a car for chips ----------
+   The cage lends MKLTV of the asset's value. Pay back MKFEE more within MKDAYS days or the casino keeps the asset.
+   On the due day it is paid from cash automatically if you have enough. Held assets can't be sold. */
+const MKLTV=.75,MKFEE=.1,MKDAYS=30;
+const mks=()=>S.mk||(S.mk=[]);
+const mkOwe=()=>(S.mk||[]).reduce((a,m)=>a+m.owe,0);
+const mkHeld=(k,ref)=>(S.mk||[]).some(m=>m.k===k&&m.ref===ref);
+const mkAsset=m=>m.k==='p'?props().find(x=>x.id===m.ref):items().find(x=>x.uid===m.ref);
+function mkPool(){const L=[];
+ for(const p of props())if(!mkHeld('p',p.id)&&!vaultShort(p))L.push({k:'p',ref:p.id,n:`${pdef(p.key,p.c).name}, ${cityOf(p.c).name}${S.me.liveIn===p.id?' (you live here)':''}`,v:p.val});
+ for(const it of items())if(!mkHeld('i',it.uid))L.push({k:'i',ref:it.uid,n:idef(it).name,v:it.val});
+ return L.sort((a,b)=>b.v-a.v)}
+function mkTake(k,ref){const a=mkPool().find(x=>x.k===k&&String(x.ref)===String(ref));if(!a)return;const amt=Math.floor(a.v*MKLTV);
+ mks().push({id:nextUid(),k,ref:a.ref,n:a.n.replace(' (you live here)',''),amt,owe:Math.round(amt*(1+MKFEE)),due:S.day+MKDAYS});S.cash+=amt;
+ log(`Put up your ${lc(a.n)} at the casino cage for ${fmt(amt)}.`);toast('Marker signed',`${fmt(amt)} in chips. Pay back ${fmt(Math.round(amt*(1+MKFEE)))} within ${MKDAYS} days or the casino keeps your ${lc(a.n)}.`,'bad')}
+function mkRepay(id){const m=mks().find(x=>x.id===id);if(!m||S.cash<m.owe)return;S.cash-=m.owe;S.mk=mks().filter(x=>x!==m);log(`Paid off the casino marker on your ${lc(m.n)}.`);toast('Marker paid off',`Your ${lc(m.n)} is yours again.`,'good')}
+function mkSeize(m){const a=mkAsset(m);S.mk=mks().filter(x=>x!==m);
+ if(!a){S.loan+=m.owe;log(`The casino sold your marker debt to the bank: ${fmt(m.owe)} added to your loan.`);return}
+ if(m.k==='p'){S.props=props().filter(x=>x!==a);if(S.me.liveIn===a.id)S.me.liveIn=null}else S.items=items().filter(x=>x!==a);
+ log(`The casino took your ${lc(m.n)} to cover a ${fmt(m.owe)} marker.`)}
+function mkDay(offline){for(const m of [...mks()]){const left=m.due-S.day;
+ if(left<=0){if(S.cash>=m.owe){S.cash-=m.owe;S.mk=mks().filter(x=>x!==m);log(`Your ${fmt(m.owe)} casino marker was paid from cash.`);if(!offline)toast('Casino marker paid',`${fmt(m.owe)} came out of your cash. Your ${lc(m.n)} is safe.`,'good')}
+  else{mkSeize(m);if(!offline)toast('The casino kept your '+lc(m.n),`You couldn’t cover the ${fmt(m.owe)} marker, so it’s theirs now.`,'bad')}}
+ else if((left===7||left===1)&&!offline)toast(`Marker due ${left===1?'tomorrow':'in 7 days'}`,`Pay ${fmt(m.owe)} or the casino keeps your ${lc(m.n)}.`,'bad')}}
+function mkHTML(){const M=mks(),low=S.cash<(chipVals()[0]||10)*10;if(!M.length&&!S.mkOpen&&!low)return`<button class="btn ghost mkopen" data-mkopen>🏦 Out of chips? Put up your home or car</button>`;
+ const pool=mkPool();
+ return`<div class="pan mkpan"><h3>🏦 The cage: markers${M.length||low?'':` <button class="btn ghost mkx" data-mkopen>Hide</button>`}</h3>
+ ${M.map(m=>{const left=m.due-S.day;return`<div class="mkrow held"><span><b>${esc(m.n)}</b><small>Owe <b>${fmt(m.owe)}</b> · ${left<=1?'<b class="neg">due tomorrow</b>':`<span class="${left<=7?'neg':''}">${left} days left</span>`}</small></span><button class="btn" data-mkpay="${m.id}" ${S.cash<m.owe?'disabled':''}>Pay back ${fmt(m.owe)}</button></div>`}).join('')}
+ ${pool.length?pool.slice(0,8).map(a=>`<div class="mkrow"><span><b>${esc(a.n)}</b><small>Worth ${fmt(a.v)} · pay back ${fmt(Math.round(Math.floor(a.v*MKLTV)*(1+MKFEE)))} in ${MKDAYS} days</small></span><button class="btn ghost" data-mk="${a.k}|${a.ref}">Get ${fmt(Math.floor(a.v*MKLTV))}</button></div>`).join(''):`<p class="hint">${M.length?'Everything you own is already up as collateral.':'You don’t own a home or a car to put up yet.'}</p>`}
+ <p class="hint">The casino lends ${Math.round(MKLTV*100)}% of what it’s worth as chips. Pay it back plus ${Math.round(MKFEE*100)}% within ${MKDAYS} days. If you can’t, the casino keeps it. You can’t sell anything while it’s held.</p></div>`}
 function casPage(){const sub=S.csub==='vp'?'pk':S.csub||'bj',C=cas().st;const SUBS=[['bj','🃏 Blackjack'],['pk','♠️ Poker'],['rl','🎡 Roulette'],['sb','🏟️ Sportsbook']];const door=uwDoor();
  if(rl().spin&&!rlTimer)rlSettle();
  return`<div class="sh"><h2>Lucky Mogul Casino</h2><p>The house always has a small edge. Play for fun, and only bet what you can afford to lose.</p></div>
- <div class="pstats"><div><span>Cash</span><b>${fmt(S.cash)}</b></div><div><span>Won</span><b class="pos">+${fmt(C.won)}</b></div><div><span>Lost</span><b class="neg">−${fmt(C.lost)}</b></div><div><span>Biggest win</span><b>${fmt(C.big)}</b></div></div>
- <div class="seg subnav">${SUBS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}${door?`<button class="door${uwAlert()?' new':''}" data-cdoor>🚪 Back room</button>`:''}</div>
+ <div class="pstats"><div><span>Cash</span><b>${fmt(S.cash)}</b></div>${S.mk&&S.mk.length?`<div><span>Owed to the cage</span><b class="neg">${fmt(mkOwe())}</b></div>`:''}<div><span>Won</span><b class="pos">+${fmt(C.won)}</b></div><div><span>Lost</span><b class="neg">−${fmt(C.lost)}</b></div><div><span>Biggest win</span><b>${fmt(C.big)}</b></div></div>
+ ${mkHTML()}<div class="seg subnav">${SUBS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}${door?`<button class="door${uwAlert()?' new':''}" data-cdoor>🚪 Back room</button>`:''}</div>
  ${heatHTML()}
  ${cas().caught?caughtHTML():cas().ch?chHTML():sub!=='sb'&&banned()?`<div class="pan caught"><div class="cico">🚫</div><h3>You’re banned from the casino floor</h3><p>Security has your photo. You can come back in ${cas().ban-S.day} day${cas().ban-S.day>1?'s':''}. The sportsbook still takes your bets online.</p></div>`:sub==='pk'?pkHTML():sub==='rl'?rlHTML():sub==='sb'?sbHTML():bjHTML()}`}
 let lastCasDraw=-1;
 function renderCas(){lastCasDraw=S.day;const el=$('#casino');if(!el)return;const old=new Set([...el.querySelectorAll('.pc[data-k]')].map(e=>e.dataset.k));el.innerHTML=casPage();for(const e of el.querySelectorAll('.pc[data-k]'))if(old.has(e.dataset.k)&&!e.closest('.chc'))e.style.animation='none';if(el.querySelector('.needle'))chT0=performance.now();const R=rl();if(R.spin){const w=document.getElementById('rlw');if(w)requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='transform 3.2s cubic-bezier(.15,.6,.2,1)';w.style.transform=`rotate(${R.ang}deg)`}))}}
 $('#casino').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(d.csub){S.csub=d.csub;renderCas();return}
+ if(t.hasAttribute('data-mkopen')){S.mkOpen=!S.mkOpen;renderCas();return}
+ if(d.mk){const[k,r]=d.mk.split('|');mkTake(k,r);renderCas();update();save();return}
+ if(d.mkpay){mkRepay(+d.mkpay);renderCas();update();save();return}
  if(t.hasAttribute('data-cdoor')){setPage('uw');window.scrollTo({top:0});save();return}
  if(d.ch){chStart(d.ch)}else if(d.cha!=null)chAnswer(+d.cha);else if(t.hasAttribute('data-chn'))chTiming();else if(t.hasAttribute('data-chx'))delete cas().ch;else if(d.cg)chCaught(d.cg);
  else  if(d.chip){chipAdd(+d.chip)}else if(t.hasAttribute('data-chipclr')){S.cb=0}
