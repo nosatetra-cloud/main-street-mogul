@@ -290,6 +290,7 @@ footer button{background:none;border:0;text-decoration:underline;color:var(--mut
 @media(max-width:600px){.top>div:first-child{flex-basis:100%}.stat b{font-size:20px}.speed{flex:1}.speed button{flex:1}.stats{gap:6px 20px;flex-basis:100%}#biz{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.grow{animation:none}.pop{display:none}}
 .savewarn{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,440px);background:#3a1418;color:#ffd9dc;border:1px solid #c0444f;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0008}.savewarn button{margin-left:8px;background:#c0444f;color:#fff;border:0;border-radius:8px;padding:4px 12px;font:inherit;font-weight:700}
+.vsec{grid-column:1/-1;margin-top:8px}.vsec small{grid-column:auto}.vsec>b{display:block;font-size:13px;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -2072,7 +2073,7 @@ function vaultHTML(){
   <div class="trade"><span>Buy</span>${qtys(mx,d.steps).map(n=>`<button class="btn" data-mbuy="${k}|${n}">${num(n)} <small>${fmt(mCost(k,n,true))}</small></button>`).join('')}<button class="btn" data-mbuy="${k}|${mx}" ${mx<1?'disabled':''}>Max <small>${mx>=1?num(mx)+' '+d.u:!cap?'build a vault':cap<=m.own?'vaults full':left<1?'none for sale':'can’t afford'}</small></button></div>
   ${m.own?`<div class="trade"><span>Sell</span>${qtys(m.own,d.steps).map(n=>`<button class="btn ghost" data-msell="${k}|${n}">${num(n)} <small>${fmt(mCost(k,n,false))}</small></button>`).join('')}<button class="btn ghost" data-msell="${k}|${m.own}">All <small>${fmt(mCost(k,m.own,false))}</small></button></div>`:''}</div></article>`};
  const home=p=>{const d=pdef(p.key,p.c),t=p.vault,nx=t==null?0:t+1,V=VAULTS[nx];
-  return`<div class="perk"><b>${esc(d.name)}, ${cityOf(p.c).name}${t!=null?` <span class="hint">· ${VAULTS[t][1]}</span>`:''}</b><small>${t!=null?`Holds ${num(VAULTS[t][3].gold)} oz gold, ${num(VAULTS[t][3].silver)} oz silver, ${num(VAULTS[t][3].dia)} carats of diamonds.`:'No vault yet.'}${V?` ${t!=null?'Upgrade to a':'Build a'} ${lc(V[1])}: holds ${num(V[3].gold)} oz gold, ${num(V[3].silver)} oz silver, ${num(V[3].dia)} carats.`:' The biggest vault there is.'}</small>${V?`<button class="btn" data-vbuild="${p.id}" data-cost="${V[2]}" ${S.cash<V[2]?'disabled':''}>${t!=null?'Upgrade':'Build'} · ${fmt(V[2])}</button>`:''}</div>`};
+  return`<div class="perk"><b>${esc(d.name)}, ${cityOf(p.c).name}${t!=null?` <span class="hint">· ${VAULTS[t][1]}</span>`:''}</b><small>${t!=null?`Holds ${num(VAULTS[t][3].gold)} oz gold, ${num(VAULTS[t][3].silver)} oz silver, ${num(VAULTS[t][3].dia)} carats of diamonds.`:'No vault yet.'}${V?` ${t!=null?'Upgrade to a':'Build a'} ${lc(V[1])}: holds ${num(V[3].gold)} oz gold, ${num(V[3].silver)} oz silver, ${num(V[3].dia)} carats.`:' The biggest vault there is.'}</small>${V?`<button class="btn" data-vbuild="${p.id}" data-cost="${V[2]}" ${S.cash<V[2]?'disabled':''}>${t!=null?'Upgrade':'Build'} · ${fmt(V[2])}</button>`:''}${t!=null?`<div class="vsec"><b>Security</b>${secHTML(p,'data-vsec')}</div>`:''}</div>`};
  return`<div class="pstats"><div><span>In your vaults</span><b>${fmt(v)}</b></div><div><span>Gain on what you paid</span><b class="${v-basis>=0?'pos':'neg'}">${v-basis>=0?'+':'−'}${fmt(Math.abs(v-basis))}</b></div><div><span>Vaults</span><b>${built.length}</b></div></div>
  <p class="hint">Gold, silver and diamonds are limited. Every ounce you buy leaves less for sale, which pushes the price up. Mines slowly bring new supply. Selling floods the market and pulls the price down. You need vault space in a mansion to store them.</p>
  <div class="igrid mgrid">${Object.keys(METALS).map(card).join('')}</div>
@@ -2097,13 +2098,22 @@ $('#inv').addEventListener('click',e=>{
  else if(d.mca){const[id,a]=d.mca.split('|');mcAct(+id,a)}
  else if(d.mcs){const[id,f]=d.mcs.split('|');mcSell(+id,+f)}
  else if(d.msell){const[k,n]=d.msell.split('|');sellMetal(k,+n)}
+ else if(d.vsec){buySec(props().find(x=>x.id===d.pid),+d.vsec)}
  else if(d.vbuild){const p=props().find(x=>x.id===d.vbuild);if(!p)return;const nx=p.vault==null?0:p.vault+1,V=VAULTS[nx];if(!V||S.cash<V[2])return;S.cash-=V[2];p.vault=nx;p.val+=V[2]*.6;log(`Built a ${lc(V[1])} in the ${lc(pdef(p.key,p.c).name)}.`);toast(`${V[1]} ready`,`Room for ${num(V[3].gold)} oz of gold, ${num(V[3].silver)} oz of silver and ${num(V[3].dia)} carats of diamonds.`,'good')}
  else return;
  renderAll();
 });
 /* ---------- residence: security and household staff ---------- */
-const SECURITY=[['alarm','Alarm system and cameras',50000,60,'Scares off most burglars.'],['guards','Gated security with guards',600000,1500,'Guards around the clock. Very few break-ins get through.'],['team','Private security team',6e6,12000,'An elite team. Nobody gets in.']];
-const SECRISK=[1,.4,.1,0];
+/* [id, name, cost, wage per day, blurb, protects up to this much in valuables]. Over the limit, break-ins get more likely. The last tier is never robbed. */
+const SECURITY=[['alarm','Alarm system and cameras',50000,60,'Stops casual burglars.',1e6],['guards','Gated security with guards',600000,1500,'Guards around the clock.',2.5e7],['team','Private security team',6e6,12000,'An elite team for serious wealth.',2.5e8],['fort','Military-grade protection',1e8,100000,'Armed response, biometric locks and round-the-clock surveillance. Nothing is ever stolen.',Infinity]];
+const SECRISK=[1,.3,.1,.03,0];
+const vaultVal=p=>p.vault==null?0:Object.keys(METALS).reduce((a,k)=>{const c=vaultCap(k);return a+(c?mtl()[k].own*VAULTS[p.vault][3][k]/c:0)*mPrice(k)},0);
+const guardVal=p=>(p===homeP()?colValue():0)+vaultVal(p);
+function secRisk(p,val=guardVal(p)){const i=p.sec==null?-1:p.sec;if(i===SECURITY.length-1)return 0;const cov=i<0?2.5e5:SECURITY[i][5];const b=SECRISK[i+1],top=i<0?1:.9;return val<=cov?b:b+(top-b)*Math.min(1,(val/cov-1)/2)}
+const riskLbl=r=>r<=0?'<b class="pos">None</b>':r<.05?'<b class="pos">Very low</b>':r<.15?'<b>Low</b>':r<.45?'<b class="neg">Medium</b>':'<b class="neg">High</b>';
+function secHTML(p,attr){const val=guardVal(p),i=p.sec==null?-1:p.sec,need=SECURITY.findIndex(s=>s[5]>=val);
+ return`<p class="hint">Valuables here: <b>${fmt(val)}</b> · break-in risk: ${riskLbl(secRisk(p,val))}${i<need?` · you need <b>${lc(SECURITY[need][1])}</b> to cover this much`:''}</p><div class="renos">${SECURITY.map((s,j)=>{const cost=s[2]*pf(p.c),on=p.sec===j,lower=p.sec!=null&&j<p.sec;return`<button class="reno${on?' on':''}" ${attr}="${j}" data-pid="${p.id}" data-cost="${on||lower?0:cost}" ${on||lower||S.cash<cost?'disabled':''}>${s[1]}${on?' ✓':''}<small>${on?'Active · ':lower?'Replaced · ':fmt(cost)+' · '}${fmt(s[3]*wageF(p))}/day · ${s[5]===Infinity?'protects any amount':'protects up to '+fmt(s[5])} · ${s[4]}</small></button>`}).join('')}</div>`}
+function buySec(p,i){const s=SECURITY[i],cost=s[2]*pf(p.c);if(!p||S.cash<cost||(p.sec!=null&&p.sec>=i))return;S.cash-=cost;p.sec=i;p.val+=cost*.3;log(`Installed ${lc(s[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Security upgraded',s[1]+'. '+s[4],'good')}
 // [id, name, wage per day, what they do, needs]
 const HSTAFF=[
  ['keeper','Housekeeper',250,'+1 comfort: a spotless home'],
@@ -2129,10 +2139,10 @@ const colValue=()=>items().filter(i=>i.cat==='col').reduce((a,i)=>a+i.val,0);
 function stepBurglary(offline){
  if(Math.random()>1/220)return;
  const t=[];const hp=homeP();if(hp&&colValue()>2.5e5)t.push(['home',hp]);for(const p of props())if(p.vault!=null&&metalValue()>2.5e5)t.push(['vault',p]);
- if(!t.length)return;const[kind,p]=pick(t);if(Math.random()>SECRISK[p.sec==null?0:p.sec+1])return;
+ if(!t.length)return;const[kind,p]=pick(t);if(Math.random()>=secRisk(p))return;
  const where=`${lc(pdef(p.key,p.c).name)} in ${cityOf(p.c).name}`;
  if(kind==='home'){const cs=items().filter(i=>i.cat==='col'&&!idef(i).garage);if(!cs.length)return;const it=pick(cs);S.items=items().filter(x=>x!==it);S.me.happy=clamp(S.me.happy-6);log(`Burglars stole your ${lc(idef(it).name)} from the ${where}.`);if(!offline)toast('Break-in at your home',`Thieves took your ${lc(idef(it).name)} (${fmt(it.val)}). Better security stops this.`,'bad')}
- else{let lost=0;const share=VAULTS[p.vault][3];for(const k in METALS){const m=mtl()[k],here=Math.min(m.own,share[k]),n=Math.floor(here*(.1+Math.random()*.15));if(n>0){lost+=n*mPrice(k);m.c-=m.c*n/m.own;m.own-=n}}if(lost<1)return;S.me.happy=clamp(S.me.happy-5);log(`Thieves broke into the vault at the ${where}.`);if(!offline)toast('Vault robbed',`Thieves got away with ${fmt(lost)} of metal and diamonds. Better security stops this.`,'bad')}
+ else{let lost=0;const share=VAULTS[p.vault][3];for(const k in METALS){const m=mtl()[k],c=vaultCap(k),here=c?m.own*share[k]/c:0,n=Math.floor(here*(.1+Math.random()*.15));if(n>0){lost+=n*mPrice(k);m.c-=m.c*n/m.own;m.own-=n}}if(lost<1)return;S.me.happy=clamp(S.me.happy-5);log(`Thieves broke into the vault at the ${where}.`);if(!offline)toast('Vault robbed',`Thieves got away with ${fmt(lost)} of metal and diamonds. Better security stops this.`,'bad')}
 }
 function residenceHTML(){
  const p=homeP();if(!p)return`<p class="hint">You don’t own a home yet. <button class="linkbtn" data-goto-homes2>Shop for homes</button></p>`;
@@ -2149,7 +2159,7 @@ function residenceHTML(){
   <div class="kv"><span>Vault</span><b>${p.vault==null?(canVault(p)?'<button class="linkbtn" data-goto-vault2>Build one</button>':'Mansions only'):VAULTS[p.vault][1]+(vh.length?': '+vh.map(([k,n])=>`${num(n)} ${METALS[k].u} ${lc(METALS[k].n)}`).join(', '):', empty')}</b></div>
  </div>
  <h3 class="tierh">Renovate</h3>${ren.length?`<div class="renos">${ren.map(r=>{const cost=r[2]*pf(p.c);return`<button class="reno" data-rreno="${r[0]}" data-cost="${cost}" ${S.cash<cost?'disabled':''}>${r[1]}<small>${fmt(cost)} → +${fmt(r[3]*pf(p.c))} value</small></button>`}).join('')}</div>`:'<p class="hint">Fully renovated.</p>'}
- <h3 class="tierh">Security</h3>${lux?`<p class="hint">Valuables attract burglars: your collections here${p.vault!=null?' and your vault':''} are at risk without protection.</p><div class="renos">${SECURITY.map((s,i)=>{const cost=s[2]*pf(p.c),on=p.sec===i,lower=p.sec!=null&&i<p.sec;return`<button class="reno${on?' on':''}" data-rsec="${i}" data-cost="${on||lower?0:cost}" ${on||lower||S.cash<cost?'disabled':''}>${s[1]}${on?' ✓':''}<small>${on?'Active · ':lower?'Replaced · ':fmt(cost)+' · '}${fmt(s[3]*wageF(p))}/day · ${s[4]}</small></button>`}).join('')}</div>`:'<p class="hint">Security systems and household staff are for mansions and luxury homes (worth $1M or more).</p>'}
+ <h3 class="tierh">Security</h3>${lux?secHTML(p,'data-rsec'):'<p class="hint">Security systems and household staff are for mansions and luxury homes (worth $1M or more).</p>'}
  ${lux?`<h3 class="tierh">Household staff</h3><div class="renos">${HSTAFF.map(s=>{const on=h.includes(s[0]),need=s[4]&&!items().some(i=>i.cat===s[4]||s[4]==="car"&&i.cat==="movie");return`<button class="reno${on?' on':''}" data-rstaff="${s[0]}">${on?'✓ ':''}${s[1]}<small>${fmt(s[2]*wageF(p))}/day · ${s[3]}${need?` · needs a ${s[4]==='air'?'plane':s[4]}`:''}${on?' · tap to let go':''}</small></button>`}).join('')}</div>`:''}`;
 }
 document.getElementById('items').addEventListener('click',e=>{
@@ -2159,7 +2169,7 @@ document.getElementById('items').addEventListener('click',e=>{
  if(t.hasAttribute('data-goto-vault2')){S.page='inv';S.vsub='vault';renderAll();scrollTo({top:0});return}
  if(!p)return;
  if(d.rreno){const r=pdef(p.key,p.c).renos.find(x=>x[0]===d.rreno),cost=r&&r[2]*pf(p.c);if(!r||p.done.includes(r[0])||S.cash<cost)return;S.cash-=cost;p.val+=r[3]*pf(p.c);p.done.push(r[0]);S.me.happy=clamp(S.me.happy+2);log(`Renovated: ${lc(r[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Renovation done',`${r[1]}: your home is now worth ${fmt(p.val)}.`,'good')}
- else if(d.rsec){const i=+d.rsec,s=SECURITY[i],cost=s[2]*pf(p.c);if(S.cash<cost||(p.sec!=null&&p.sec>=i))return;S.cash-=cost;p.sec=i;p.val+=cost*.3;log(`Installed ${lc(s[1])} at your ${lc(pdef(p.key,p.c).name)}.`);toast('Security upgraded',s[1]+'. '+s[4],'good')}
+ else if(d.rsec){buySec(p,+d.rsec)}
  else if(d.rstaff){const h=hstaff(p),id=d.rstaff,s=HSTAFF.find(x=>x[0]===id);if(h.includes(id)){p.hs=h.filter(x=>x!==id);log(`Let your ${lc(s[1])} go.`)}else{h.push(id);S.me.happy=clamp(S.me.happy+1);log(`Hired a ${lc(s[1])}.`);toast(`${s[1]} hired`,s[3]+'.','good')}}
  else return;
  renderAll();
