@@ -570,8 +570,11 @@ const EV=[
  {id:'flu',mk:()=>({t:'You’ve come down with a nasty flu',x:'You can barely get out of bed.',o:[
   {l:'Rest for a week',n:'+health, but −20% customers for 7 days',e:{st:{health:6},mod:{b:'*',d:.8,days:7},msg:'You rested and recovered.'}},
   {l:'Push through it',n:'−15 health, business as usual',e:{st:{health:-15,happy:-5},msg:'You worked through the flu. It took a toll.'}}]})},
- {id:'friend',ok:()=>S.cash>500,mk:()=>{const a=Math.round(Math.max(300,S.cash*.1)),f=pick(FIRST);return{t:`Your old friend ${f} asks to borrow ${fmt(a)}`,x:'They swear they’ll pay you back, with interest.',o:[
-  {l:'Lend it',n:'They promise 50% interest within about a month',c:a,e:{cash:-a,lend:{who:f,amt:a},msg:`You lent ${f} ${fmt(a)}.`}},
+ {id:'friend',ok:()=>S.cash>500,mk:()=>{const a=Math.round(Math.max(300,S.cash*.1)),f=pick(FIRST),[rel,why]=pick([['Your old friend','They swear they’ll pay you back, with interest.'],['Your cousin','Rent is due and they’re short. Family is family, right?'],['Your old coworker','They have a “can’t-miss” business idea and need start-up cash.'],['Your neighbor','Their car died and they need it for work.']]),h=Math.round(a/2),fee=Math.max(100,Math.round(a*.05));return{t:`${rel} ${f} asks to borrow ${fmt(a)}`,x:why,o:[
+  {l:'Lend it all',n:'They promise +50% back in about a month · 60% chance they pay',c:a,e:{cash:-a,lend:{who:f,amt:a,rate:1.5,ok:.6},msg:`You lent ${f} ${fmt(a)}.`}},
+  {l:'Lend half',n:'+25% back · 80% chance they pay',c:h,e:{cash:-h,lend:{who:f,amt:h,rate:1.25,ok:.8},st:{happy:-1},msg:`You lent ${f} ${fmt(h)}, half of what they asked.`}},
+  {l:'Lend with a contract',n:`Lawyer fee ${fmt(fee)} · +20% back · 95% chance they pay`,c:a+fee,e:{cash:-(a+fee),lend:{who:f,amt:a,rate:1.2,ok:.95},msg:`You lent ${f} ${fmt(a)} with a signed contract.`}},
+  {l:'Give it as a gift',n:'No payback · +8 happiness, +2 fame',c:a,e:{cash:-a,st:{happy:8,fame:2},msg:`You gave ${f} ${fmt(a)}, no strings attached.`}},
   {l:'Say no',n:'−4 happiness',e:{st:{happy:-4},msg:`You turned ${f} down.`}}]}}},
  {id:'magazine',ok:()=>units().length>=2,mk:()=>({t:'A business magazine wants to profile you',x:'A photo shoot, an interview, and your face on newsstands.',o:[
   {l:'Do the interview',n:'+10 fame, +5% customers for 30 days',e:{st:{fame:10,happy:3},mod:{b:'*',d:1.05,days:30},msg:'You made the cover of a business magazine.'}},
@@ -591,7 +594,7 @@ function apply(e){
  if(e.roll)apply(Math.random()<e.roll[0]?e.roll[1]:e.roll[2]);
  if(e.cash)S.cash+=e.cash;
  if(e.mod)S.mods.push({...e.mod,until:S.day+e.mod.days,why:curWhy});
- if(e.lend){S.debts=S.debts||[];S.debts.push({who:e.lend.who,amt:e.lend.amt,back:Math.round(e.lend.amt*1.5),due:S.day+25+Math.floor(Math.random()*20),ok:Math.random()<.6})}
+ if(e.lend){S.debts=S.debts||[];S.debts.push({who:e.lend.who,amt:e.lend.amt,back:Math.round(e.lend.amt*(e.lend.rate??1.5)),due:S.day+25+Math.floor(Math.random()*20),ok:Math.random()<(e.lend.ok??.6)})}
  if(e.b){const [ec,eid]=e.b.split(':'),st=S.cities[ec]?.lots[+eid];if(st){if(e.q)st.q*=e.q;if(e.w)st.w*=e.w;if(e.staff)st.staff=Math.max(1,st.staff+e.staff)}}
  if(e.st)for(const k in e.st)S.me[k]=clamp(S.me[k]+e.st[k]);
  if(e.breakup){S.me.partner=null;S.me.married=false}
