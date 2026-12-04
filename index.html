@@ -596,6 +596,7 @@ function apply(e){
  if(e.mod)S.mods.push({...e.mod,until:S.day+e.mod.days,why:curWhy});
  if(e.lend){S.debts=S.debts||[];S.debts.push({who:e.lend.who,amt:e.lend.amt,back:Math.round(e.lend.amt*(e.lend.rate??1.5)),due:S.day+25+Math.floor(Math.random()*20),ok:Math.random()<(e.lend.ok??.6),contract:e.lend.contract||0})}
  if(e.redebt){S.debts=S.debts||[];S.debts.push(e.redebt)}
+ if(e.goons)goons(e.goons);
  if(e.b){const [ec,eid]=e.b.split(':'),st=S.cities[ec]?.lots[+eid];if(st){if(e.q)st.q*=e.q;if(e.w)st.w*=e.w;if(e.staff)st.staff=Math.max(1,st.staff+e.staff)}}
  if(e.st)for(const k in e.st)S.me[k]=clamp(S.me[k]+e.st[k]);
  if(e.breakup){S.me.partner=null;S.me.married=false}
@@ -1626,9 +1627,21 @@ function debtEvent(d){const f=d.who,owed=d.back,court=d.contract?.95:.55,fee=Mat
   {l:'Hire a debt collector',n:`They keep 40% · 70% chance you get ${fmt(cut)}`,c:hire,e:{cash:-hire,st:{fame:-1},roll:[.7,{cash:cut,msg:`A collector got ${fmt(cut)} out of ${f}.`},{msg:`The collector couldn’t get anything from ${f}.`}]}},
   {l:'Take them to court',n:`Legal fees ${fmt(fee)} · ${Math.round(court*100)}% chance you win ${fmt(owed)} · −3 happiness`,c:fee,e:{cash:-fee,st:{happy:-3},roll:[court,{cash:owed,msg:`You won in court. ${f} paid ${fmt(owed)}.`},{st:{happy:-4},msg:`You lost the case against ${f}.`}]}},
   {l:'Let it go',n:`Forgive the ${fmt(d.amt)} · +3 happiness, +1 fame`,e:{st:{happy:3,fame:1},msg:`You forgave ${f}’s debt.`}}]}}
+function goonsEvent(d){const f=d.who,owed=d.back,hire=Math.max(500,Math.round(owed*.1)),fee=Math.max(200,Math.round(d.amt*.1)),court=d.contract?.95:.55;
+ return{id:'debt2',day:S.day,t:`${f} still hasn’t paid you`,x:`The extra time is up and they still owe you ${fmt(owed)}. They’ve stopped answering your calls.`,o:[
+  {l:'Send some goons',n:`75% chance they get it all back · hurts happiness and fame, may upset your partner · 30% chance of legal trouble`,c:hire,e:{cash:-hire,goons:{who:f,owed}}},
+  {l:'Take them to court',n:`Legal fees ${fmt(fee)} · ${Math.round(court*100)}% chance you win ${fmt(owed)} · −3 happiness`,c:fee,e:{cash:-fee,st:{happy:-3},roll:[court,{cash:owed,msg:`You won in court. ${f} paid ${fmt(owed)}.`},{st:{happy:-4},msg:`You lost the case against ${f}.`}]}},
+  {l:'Write it off',n:`The ${fmt(d.amt)} is gone · −2 happiness`,e:{st:{happy:-2},msg:`You wrote off ${f}’s debt.`}}]}}
+function goons(g){const m=S.me,out=[];
+ if(Math.random()<.75){S.cash+=g.owed;out.push(`They got all ${fmt(g.owed)} back`)}else out.push('They came back empty-handed');
+ m.happy=clamp(m.happy-8);m.fame=clamp(m.fame-4);
+ if(m.partner&&Math.random()<.25){const p=m.partner;m.partner=null;m.married=false;m.happy=clamp(m.happy-12);out.push(`${p} found out and left you`);log(`${p} left you after hearing about the goons.`)}
+ let legal=0;if(Math.random()<.3){legal=Math.max(1e4,Math.round(g.owed*.5));S.cash-=legal;m.fame=clamp(m.fame-8);S.mods.push({b:'*',d:.85,days:30,until:S.day+30,why:'Scandal: you were charged over the goons'});out.push(`police charged you: ${fmt(legal)} in fines and lawyers, and a scandal (−15% customers for 30 days)`);log(`Charged with intimidation over ${g.who}’s debt. Paid ${fmt(legal)}.`)}
+ log(`Goons went after ${g.who}. ${out[0]}.`);
+ toast(out[0]==='They came back empty-handed'?'The goons failed':`Goons collected from ${g.who}`,out.join('; ')+'.',legal||out[0]==='They came back empty-handed'?'bad':'good')}
 function stepDebts(offline){
  const due=(S.debts||[]).filter(d=>d.due<=S.day);if(!due.length)return;S.debts=S.debts.filter(d=>d.due>S.day);
- for(const d of due){if(!d.ok&&!d.ext){if(offline||S.event){d.due=S.day+3;S.debts.push(d);continue}S.event=debtEvent(d);S.event.left=EVSEC;alertEvent();toast(`${d.who} can’t pay you back`,'Decide what to do about it.','bad');continue}
+ for(const d of due){if(!d.ok&&d.ext!==2){if(offline||S.event){d.due=S.day+3;S.debts.push(d);continue}S.event=d.ext?goonsEvent(d):debtEvent(d);S.event.left=EVSEC;alertEvent();toast(`${d.who} can’t pay you back`,'Decide what to do about it.','bad');continue}
   if(d.ok){S.cash+=d.back;S.me.happy=clamp(S.me.happy+5);log(`${d.who} paid you back ${fmt(d.back)}.`);if(!offline)toast(`${d.who} paid you back`,`+${fmt(d.back)}, with interest.`,'good')}
   else{S.me.happy=clamp(S.me.happy-6);log(`${d.who} never paid back the ${fmt(d.amt)}.`);if(!offline)toast(`${d.who} isn't paying you back`,`The ${fmt(d.amt)} is gone.`,'bad')}}
 }
