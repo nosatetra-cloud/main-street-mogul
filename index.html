@@ -185,7 +185,7 @@ body.uw-page .street,body.uw-page #hoods,body.uw-page main,body.uw-page #tabs{di
 #inv{display:none;padding-top:8px;padding-bottom:40px}
 body.inv-page #inv{display:block}
 body.inv-page .street,body.inv-page #hoods,body.inv-page main,body.inv-page #tabs{display:none}
-.ctk{display:flex;gap:8px;align-items:center}.ctk>span{min-width:0}.clogo{flex:none;display:block}.mcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.mchead{display:flex;gap:10px;align-items:center}.mchead>div:nth-child(2){flex:1;min-width:0}.mchead .px{text-align:right}.mcoin .trade{flex-wrap:wrap}.mclaunch{display:flex;gap:14px;align-items:center}.mclaunch>div:last-child{flex:1;min-width:0}.mcprev{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:90px}
+.ctk{display:flex;gap:8px;align-items:center}.ctk>span{min-width:0}.clogo{flex:none;display:block}.mcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.mchead{display:flex;gap:10px;align-items:center}.mchead>div:nth-child(2){flex:1;min-width:0}.mchead .px{text-align:right}.mcoin .trade{flex-wrap:wrap}.mclaunch{display:flex;gap:14px;align-items:center}.mclaunch>div:last-child{flex:1;min-width:0}.mcprev{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:90px}.mcgoal{margin:12px 0 4px}.mcgoal .gk{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.mclad{margin:12px 0;display:grid;gap:6px}.mcchips{display:flex;flex-wrap:wrap;gap:4px}.mcchips span{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--line)}.mcstep{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mcstep>div{flex:1;min-width:0}.mcstep small{display:block}
 @media(max-width:700px){.mcgrid{grid-template-columns:minmax(0,1fr)}.mclaunch{flex-direction:column;align-items:stretch}}
 .invcols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
 .slist{display:flex;flex-direction:column;gap:6px}
@@ -3025,7 +3025,7 @@ $('#inv').addEventListener('click',e=>{
  else if(d.cbuy){const[tk,a]=d.cbuy.split('|');buyCoin(tk,+a)}
  else if(d.csell){const[tk,f]=d.csell.split('|');sellCoin(tk,+f)}
  else if(d.mca){const[id,a]=d.mca.split('|');mcAct(+id,a)}
- else if(d.mcs){const[id,f]=d.mcs.split('|');mcSell(+id,+f)}
+ else if(d.mcs){const[id,f]=d.mcs.split('|');mcSell(+id,f==='max'?'max':+f)}
  else if(d.msell){const[k,n]=d.msell.split('|');sellMetal(k,+n)}
  else if(d.vsec){buySec(props().find(x=>x.id===d.pid),+d.vsec)}
  else if(d.vbuild){const p=props().find(x=>x.id===d.vbuild);if(!p)return;const nx=p.vault==null?0:p.vault+1,V=VAULTS[nx];if(!V||S.cash<V[2])return;S.cash-=V[2];p.vault=nx;p.val+=V[2]*.6;log(`Built a ${lc(V[1])} in the ${lc(pdef(p.key,p.c).name)}.`);toast(`${V[1]} ready`,`Room for ${num(V[3].gold)} oz of gold, ${num(V[3].silver)} oz of silver and ${num(V[3].dia)} carats of diamonds.`,'good')}
@@ -3142,10 +3142,11 @@ function stepCrypto(offline,warm){
   q.h.push(+q.p.toPrecision(5));if(q.h.length>60)q.h.shift()}
  const shock=(c,m)=>{const q=X.q[c.tk];q.f*=m;q.p*=m**.8},r=Math.random(),vol=COINS.filter(c=>c.kind!=='stable');
  if(r<.13){const c=pick(vol),good=Math.random()<.5;let[m,t]=pick(good?CGOOD:CBAD);if(c.kind==='meme')m=good?1+(m-1)*2.2:m*.85;if(good&&c.kind==='meme'&&Math.random()<.3){m=1.9;t='%n goes to the moon'}shock(c,m);if(!warm)cnews(t.replace('%n',c.name)+` (${c.tk} ${pct(m)})`,good,c.tk,offline)}
- else if(r<.16){const up=Math.random()<.55,m=up?1.2:.8;for(const c of vol)shock(c,m);if(!warm)cnews(up?'Crypto bull run: nearly every coin pumps':'Regulators crack down: crypto tumbles',up,null,offline)}
+ else if(r<.16){const up=Math.random()<.55,m=up?1.2:.8;for(const c of vol)shock(c,m);for(const x of myc())x.p*=m**.8;if(!warm)cnews(up?'Crypto bull run: nearly every coin pumps':'Regulators crack down: crypto tumbles',up,null,offline)}
  else if(r<.163){X.q.USDTT.p=.94;if(!warm)cnews('Tethered Dollar briefly slips off its $1 peg',false,'USDTT',offline)}
  X.idx.push(cxIndex());if(X.idx.length>60)X.idx.shift();
- for(const m of myc())stepMyCoin(m,offline);
+ for(const m of myc())stepMyCoin(m,offline,mk);
+ if(myc().length)mcGoals(offline);
 }
 const cxValue=()=>{const O=cown();let v=0;for(const tk in O)v+=O[tk].n*cx().q[tk].p;return v};
 const stakeDay=()=>{const O=cown();let v=0;for(const tk in O)v+=O[tk].n*cx().q[tk].p*CBY[tk].stake/RY;return v};
@@ -3156,54 +3157,89 @@ function sellCoin(tk,frac){const c=CBY[tk],q=cx().q[tk],O=cown(),h=O[tk];if(!h)r
 
 /* your own coins */
 const MCK={meme:{n:'Meme coin',vol:.09,decay:.035,viral:.06,note:'Wild swings. Can explode or die.'},utility:{n:'Utility token',vol:.03,decay:.015,viral:.012,note:'Steady and slow. Holds value better.'},gaming:{n:'Gaming token',vol:.05,decay:.025,viral:.03,note:'Gamers hype it up, then move on.'},ai:{n:'AI token',vol:.06,decay:.025,viral:.04,note:'Rides the AI hype wave.'}};
-const MCSIZE=[[2.5e5,'Garage launch'],[2.5e6,'Big launch'],[2.5e7,'Massive launch']];
+const MCPRE=[2.5e5,2.5e7,1e9,1e11,1e13,1e14];
 const MCSUP=[1e6,1e9,1e12];
-const mcFair=m=>m.base*(m.listed?2:1)*1.3**m.util*(1+m.hype/25)**2/m.sup;
+// adoption ladder: [name, value multiplier, cost × base, utility needed, listing needed, hype needed, days in a row]
+const MCL=[['Own blockchain',2,.5,3,0,0,0],['Store payment partners',2,.75,4,1,0,0],['Banks hold it',2.5,1,6,0,50,15],['Coin fund approved',3,1.5,8,0,60,20],['A country makes it legal tender',3,2,10,0,70,30]];
+const mcLad=m=>MCL.slice(0,m.lad||0).reduce((a,l)=>a*l[1],1);
+const mcHf=h=>(1+h/25)**2;
+const mcFair=m=>m.base*(m.listed?2:1)*1.3**m.util*mcLad(m)*(m.ad||1)*mcHf(m.hype)/m.sup;
+const mcCap=m=>m.sup*m.p;
+const mcBonus=A=>A<=2.5e7?3.6:A>=1e10?1:3.6**(1-Math.log(A/2.5e7)/Math.log(400));
+const mcHype0=(A,sh)=>30+(A>=2.5e6?10:0)+(A>=2.5e7?10:0)+(sh<=.1?10:0);
+const mcFloor=m=>Math.min(50,(m.lad||0)*8+m.util);
+const mcLiq=m=>Math.max(5e7,mcCap(m)*(m.listed?.01:.005));
+const mcLeft=m=>Math.max(0,mcLiq(m)-(m.sd===S.day?m.sv||0:0));
+const mcUtilCost=m=>m.base*.25*1.2**m.util;
+const mcAdRate=m=>m.hype>=40&&m.util>=3?(.001+.001*(m.lad||0))*m.util/10:m.hype<10?-.001:0;
+const mcLadOk=m=>{const l=MCL[m.lad||0];return!!l&&m.util>=l[3]&&(!l[4]||m.listed)&&(!l[5]||(m.hd||0)>=l[6])};
+const mcSlip=(m,n)=>Math.max(.2,1-.4*n/m.sup)*.99;
+const mcEst=(m,n)=>{const v=n*m.p*mcSlip(m,n),l=mcLeft(m);return v<=l?v:l+(v-l)*.25};
+const cxAll=()=>COINS.reduce((a,c)=>a+capC(c),0);
+const stkAll=()=>STK.reduce((a,x)=>a+capOf(x),0);
+const CGOAL=[['Flip Bitcorn','Worth more than Bitcorn',()=>capC(CBY.BTCN),10],['Bigger than all crypto','Worth more than every other coin put together',cxAll,15],['Bigger than the stock market','Worth more than every company on the market',stkAll,20],['Bigger than the world economy','Worth $100T',()=>1e14,25],['A quadrillion-dollar coin','Worth $1,000T',()=>1e15,30],['The world’s money','Worth $10,000T',()=>1e16,40]];
+const mcRank=m=>{const c=mcCap(m);return 1+COINS.filter(x=>capC(x)>c).length+myc().filter(x=>x!==m&&mcCap(x)>c).length};
+function mcGoals(offline){const best=Math.max(0,...myc().map(mcCap));while((S.cgoal||0)<CGOAL.length&&best>CGOAL[S.cgoal||0][2]()){const g=CGOAL[S.cgoal||0];S.cgoal=(S.cgoal||0)+1;S.me.fame=clamp(S.me.fame+g[3]);log(`Coin goal reached: ${g[0]}.`);if(!offline)toast(`🪙 ${g[0]}`,`${g[1]}. +${g[3]} fame.`,'good')}}
 const myCoinValue=()=>myc().reduce((a,m)=>a+m.own*m.p*.5,0);
-function stepMyCoin(m,offline){
- const k=MCK[m.kind];m.o=m.p;m.hype=Math.max(0,m.hype*(1-k.decay));
+function stepMyCoin(m,offline,mk){
+ const k=MCK[m.kind],fl=mcFloor(m);m.o=m.p;m.hype=Math.max(fl,fl+(m.hype-fl)*(1-k.decay*(1-m.util*.05)));
  if(Math.random()<k.viral){m.hype=Math.min(100,m.hype+30);if(!offline)toast(`${m.name} is going viral`,`Hype is through the roof: $${m.tk} is pumping.`,'good')}
  if(m.kind==='meme'&&m.hype<3&&Math.random()<.03){m.base*=.5;if(!offline)toast(`${m.name} is fading`,'Nobody is talking about it anymore. Marketing could revive it.','bad')}
- let lp=Math.log(m.p);lp+=.25*(Math.log(mcFair(m))-lp)+k.vol*gauss();m.p=Math.exp(lp);m.h.push(+m.p.toPrecision(5));if(m.h.length>60)m.h.shift();
+  const nx=MCL[m.lad||0];if(nx&&nx[5])m.hd=m.hype>=nx[5]?(m.hd||0)+1:0;
+ const ar=mcAdRate(m);if(ar)m.ad=Math.max(.7,(m.ad||1)*(1+ar));
+ const cap=mcCap(m);if(cap>1e10&&Math.random()<.004*Math.log10(cap/1e9)){if(Math.random()<.5){m.p*=.8;m.hype=Math.max(fl,m.hype-15);if(!offline)toast(`Hackers hit ${m.name}`,`A bridge holding $${m.tk} was drained. The price dropped and hype took a hit.`,'bad')}else{m.ad=(m.ad||1)*.92;if(!offline)toast(`Regulators probe ${m.name}`,`Big coins draw attention. Adoption of $${m.tk} slipped 8%.`,'bad')}}
+ let lp=Math.log(m.p);lp+=.25*(Math.log(mcFair(m))-lp)+k.vol*gauss()+(mk||0)*1.2;m.p=Math.exp(lp);m.h.push(+m.p.toPrecision(5));if(m.h.length>60)m.h.shift();
 }
-const MCACT={market:['Marketing campaign',.05,'+15 hype'],celeb:['Celebrity endorsement',.2,'+40 hype, +2 fame'],list:['List on a big exchange',.3,'Doubles the coin’s base value, once'],util:['Build real utility',.25,'+30% base value and slower hype fade (up to 3 times)']};
-function mcAct(id,a){const m=myc().find(x=>x.id===id);if(!m)return;const cost=m.base*MCACT[a][1];if(S.cash<cost||(a==='list'&&m.listed)||(a==='util'&&m.util>=3))return;
+const MCACT={market:['Marketing campaign',.05,'+15 hype'],celeb:['Celebrity endorsement',.2,'+40 hype, +2 fame'],list:['List on a big exchange',.3,'Doubles the coin’s base value, once'],util:['Build real utility',.25,'+30% value, slower hype fade']};
+function mcAct(id,a){const m=myc().find(x=>x.id===id);if(!m)return;
+ if(a==='lad'){const l=MCL[m.lad||0];if(!l||!mcLadOk(m))return;const cost=m.base*l[2];if(S.cash<cost)return;S.cash-=cost;m.c+=cost;m.lad=(m.lad||0)+1;m.hd=0;m.hype=Math.max(m.hype,mcFloor(m));log(`${l[0]} for ${m.name}: ${fmt(cost)}.`);toast(l[0],`${m.name} ($${m.tk}) is now worth ${l[1]}× more at its core, and its hype won’t fall below ${mcFloor(m)}.`,'good');return}
+ const cost=a==='util'?mcUtilCost(m):m.base*MCACT[a][1];if(S.cash<cost||(a==='list'&&m.listed)||(a==='util'&&m.util>=10))return;
  S.cash-=cost;m.c+=cost;if(a==='market')m.hype=Math.min(100,m.hype+15);if(a==='celeb'){m.hype=Math.min(100,m.hype+40);S.me.fame=clamp(S.me.fame+2)}if(a==='list')m.listed=1;if(a==='util')m.util++;
  log(`${MCACT[a][0]} for ${m.name}: ${fmt(cost)}.`);toast(MCACT[a][0],`${m.name} ($${m.tk}): ${MCACT[a][2]}.`,'good')}
-function mcSell(id,frac){const L=myc(),m=L.find(x=>x.id===id);if(!m||m.own<1)return;const n=frac>=1?m.own:m.own*frac,f=n/m.sup,g=n*m.p*Math.max(.2,1-.4*f)*.99,basis=m.c*n/m.own;
- S.cash+=g;ist().real+=g-basis;m.c-=basis;m.own-=n;m.p*=Math.max(.2,1-.8*f);m.base*=Math.max(.3,1-.6*f);m.hype=Math.max(0,m.hype-frac*40);
- if(frac>=.5){m.hype*=.3;S.me.fame=clamp(S.me.fame-3);toast('Rug pull!',`You dumped a huge pile of $${m.tk}. Holders are furious: hype crashed and you lost fame. You made ${fmt(g)}.`,'bad')}else toast(`Sold some $${m.tk}`,`+${fmt(g)}. Selling pushes the price down.`,g>=basis?'good':'bad');
+function mcSell(id,frac){const L=myc(),m=L.find(x=>x.id===id);if(!m||m.own<1)return;if(m.sd!==S.day){m.sd=S.day;m.sv=0}
+ const left=mcLeft(m),n=frac==='max'?Math.min(m.own,left/(m.p*mcSlip(m,Math.min(m.own,left/m.p)))):frac>=1?m.own:m.own*frac;
+ if(n<1)return toast('No buyers left today',`The market for $${m.tk} is tapped out. More buyers show up tomorrow.`,'bad');
+ const fr=n/m.own,f=n/m.sup,val=n*m.p*mcSlip(m,n),g=val<=left?val:left+(val-left)*.25,basis=m.c*fr;m.sv+=Math.min(val,left);
+ S.cash+=g;ist().real+=g-basis;m.c-=basis;m.own-=n;m.p*=Math.max(.2,1-.8*f);m.base*=Math.max(.3,1-.6*f);m.hype=Math.max(0,m.hype-fr*40);
+ if(fr>=.5){m.hype*=.3;S.me.fame=clamp(S.me.fame-3);toast('Rug pull!',`You dumped a huge pile of $${m.tk}. Holders are furious: hype crashed and you lost fame. You made ${fmt(g)}.`,'bad')}else toast(`Sold some $${m.tk}`,`+${fmt(g)}.${val>left+1?' Buyers ran out, so the rest sold cheap.':' Selling pushes the price down.'}`,g>=basis?'good':'bad');
  log(`Sold ${num(n)} ${m.tk} for ${fmt(g)}.`);if(m.own<1){S.myc=L.filter(x=>x!==m);log(`${m.name} is no longer yours.`)}}
 let mcf=null;
 function openLaunch(){
- mcf=mcf||{name:'',tk:'',kind:'meme',col:LOOK.fav[S.me.look.fav??5],size:0,share:.25,sup:1};
- const f=mcf,cost=MCSIZE[f.size][0];
+ mcf=mcf||{name:'',tk:'',kind:'meme',col:LOOK.fav[S.me.look.fav??5],amt:2.5e5,share:.25,sup:1};
+ const f=mcf,cost=f.amt;
  box.innerHTML=`<h2>Launch your own coin</h2><p>Pick a name and a style. Hype drives the price: market it to pump it, build real utility to make it last, and sell your coins to cash out. Dump too much at once and holders will call it a rug pull.</p>
  <div class="mclaunch"><div class="mcprev">${coinLogo(f.col,f.tk||'?',64)}<b>${esc(f.name||'Your coin')}</b><span class="hint">$${esc(f.tk||'TICKER')}</span></div><div>
  <label for="mcName">Coin name</label><input type="text" id="mcName" maxlength="20" value="${esc(f.name)}" placeholder="${esc(S.me.first)}coin">
  <label for="mcTk">Ticker (2 to 5 letters)</label><input type="text" id="mcTk" maxlength="5" value="${esc(f.tk)}" placeholder="${esc(S.me.first.slice(0,4).toUpperCase())}" style="text-transform:uppercase"></div></div>
  <label>Type</label><div class="seg pseg">${Object.keys(MCK).map(k=>`<button data-mck="${k}" aria-pressed="${f.kind===k}">${MCK[k].n}</button>`).join('')}</div><p class="hint">${MCK[f.kind].note}</p>
  <label>Color</label><div class="swrow">${LOOK.fav.map(c=>`<button class="swatch" data-mccol="${c}" aria-pressed="${f.col===c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
- <label>Launch size</label><div class="seg pseg">${MCSIZE.map(([c,l],i)=>`<button data-mcsize="${i}" aria-pressed="${f.size===i}">${l} · ${fmt(c)}</button>`).join('')}</div>
- <label>Total supply</label><div class="seg pseg">${MCSUP.map((n,i)=>`<button data-mcsup="${i}" aria-pressed="${f.sup===i}">${num(n)}</button>`).join('')}</div>
+ <label for="mcAmt">Launch amount</label><div class="seg pseg">${MCPRE.map(a=>`<button data-mcamt="${a}" aria-pressed="${f.amt===a}" ${S.cash<a?'disabled':''}>${fmt(a)}</button>`).join('')}</div>
+ <input type="text" id="mcAmt" inputmode="decimal" value="${amtIn(f.amt)}" placeholder="Any amount, like 750B or 3.5T" style="margin-top:6px">
+ <label>Total supply</label><div class="seg pseg">${MCSUP.map((n,i)=>`<button data-mcsup="${i}" aria-pressed="${f.sup===i}">${['1 million','1 billion','1 trillion'][i]}</button>`).join('')}</div>
  <label>Coins you keep</label><div class="seg pseg">${[.1,.25,.5].map(s=>`<button data-mcshare="${s}" aria-pressed="${f.share===s}">${s*100}%</button>`).join('')}</div><p class="hint">Keeping more means more to sell later, but the public trusts founders who keep less.</p>
- <p class="hint" id="mcErr"></p><div class="acts" style="margin-top:12px"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-mcgo ${S.cash<cost?'disabled':''}>Launch for ${fmt(cost)}</button></div>`;
+ <div class="sinfo" id="mcPrev">${mcPrev()}</div>
+ <p class="hint" id="mcErr"></p><div class="acts" style="margin-top:12px"><button class="btn ghost" data-x>Cancel</button><button class="btn" id="mcGo" data-mcgo ${S.cash<cost?'disabled':''}>Launch for ${fmt(cost)}</button></div>`;
  dlg.hidden=false;
 }
+function parseAmt(t){const x=String(t||'').trim().toUpperCase().replace(/[$,\s]/g,'').match(/^(\d*\.?\d+)([KMBTQ]?)$/);return x?parseFloat(x[1])*{'':1,K:1e3,M:1e6,B:1e9,T:1e12,Q:1e15}[x[2]]:NaN}
+function amtIn(a){for(const[v,l]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(a>=v)return+(a/v).toFixed(3)+l;return String(a)}
+function mcPrev(){const f=mcf,A=f.amt,cap=A*mcBonus(A)/f.share,r=1+COINS.filter(x=>capC(x)>cap).length+myc().filter(x=>mcCap(x)>cap).length,b=capC(CBY.BTCN);
+ return`<div><span>Coin starts worth</span><b>${fmt(cap)}</b></div><div><span>Your ${f.share*100}%</span><b>${fmt(cap*f.share)}</b><small>${A<=2.5e7?'small launches get a hype bonus':A>=1e10?'about what you put in':'a small hype bonus'}</small></div><div><span>Starting rank</span><b>#${r} of ${COINS.length+myc().length+1}</b><small>${cap>b?'above Bitcorn on day one':'Bitcorn is '+fmt(b)}</small></div>`}
 function coinLogo(col,tk,s=30){const id='l'+(++artN);return`<svg class="clogo" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${shade(col,.45)}"/><stop offset="1" stop-color="${shade(col,-.25)}"/></radialGradient></defs><circle cx="20" cy="20" r="19" fill="url(#${id})" stroke="${shade(col,-.45)}" stroke-width="1.5"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="20" y="25" text-anchor="middle" font-size="${String(tk).length>2?10:14}" font-weight="900" fill="#fff">${esc(String(tk).slice(0,4))}</text></svg>`}
 function mcLaunch(){
- const f=mcf,name=($('#mcName').value||'').trim().slice(0,20)||`${S.me.first}coin`,tk=(($('#mcTk').value||'').toUpperCase().replace(/[^A-Z]/g,'')||S.me.first.slice(0,4).toUpperCase()).slice(0,5),cost=MCSIZE[f.size][0];
+ const f=mcf,name=($('#mcName').value||'').trim().slice(0,20)||`${S.me.first}coin`,tk=(($('#mcTk').value||'').toUpperCase().replace(/[^A-Z]/g,'')||S.me.first.slice(0,4).toUpperCase()).slice(0,5),cost=parseAmt($('#mcAmt').value);
  const err=t=>{$('#mcErr').textContent=t;$('#mcErr').className='hint neg'};
- if(tk.length<2)return err('The ticker needs at least 2 letters.');if(CBY[tk]||myc().some(m=>m.tk===tk))return err(`$${tk} is already taken.`);if(myc().length>=3)return err('You can run up to 3 coins at once.');if(S.cash<cost)return;
- const sup=MCSUP[f.sup],base=cost*3,m={id:nextUid(),name,tk,col:f.col,kind:f.kind,sup,base,hype:30+f.size*10+(f.share<=.1?10:0),util:0,listed:0,own:sup*f.share,c:cost,p:0,o:0,h:[],born:S.day};
+ if(tk.length<2)return err('The ticker needs at least 2 letters.');if(CBY[tk]||myc().some(m=>m.tk===tk))return err(`$${tk} is already taken.`);if(myc().length>=3)return err('You can run up to 3 coins at once.');if(!(cost>=2.5e5))return err('Enter an amount of at least $250k, like 5M, 750B or 3.5T.');if(S.cash<cost)return err(`You only have ${fmt(S.cash)} in cash.`);
+ const sup=MCSUP[f.sup],hype=mcHype0(cost,f.share),base=cost*mcBonus(cost)/f.share/mcHf(hype),m={id:nextUid(),name,tk,col:f.col,kind:f.kind,sup,base,hype,util:0,listed:0,lad:0,ad:1,hd:0,own:sup*f.share,c:cost,p:0,o:0,h:[],born:S.day};
  m.p=m.o=mcFair(m);m.h=[+m.p.toPrecision(5)];S.cash-=cost;myc().push(m);ist().coins=(ist().coins||0)+1;mcf=null;dlg.hidden=true;
  log(`Launched ${name} ($${tk}) for ${fmt(cost)}.`);toast(`$${tk} is live!`,`${name} launched at ${cfmt(m.p)} a coin. You hold ${num(m.own)} coins.`,'good');S.page='inv';S.vsub='crypto';renderAll();save();
 }
 box.addEventListener('click',e=>{
- const t=e.target.closest('button');if(!t||!mcf)return;const d=t.dataset,keep=()=>{mcf.name=$('#mcName').value;mcf.tk=$('#mcTk').value};
- if(d.mck){keep();mcf.kind=d.mck;openLaunch()}else if(d.mccol){keep();mcf.col=d.mccol;openLaunch()}else if(d.mcsize){keep();mcf.size=+d.mcsize;openLaunch()}else if(d.mcsup){keep();mcf.sup=+d.mcsup;openLaunch()}else if(d.mcshare){keep();mcf.share=+d.mcshare;openLaunch()}else if(t.hasAttribute('data-mcgo'))mcLaunch();
+ const t=e.target.closest('button');if(!t||!mcf)return;const d=t.dataset,keep=()=>{mcf.name=$('#mcName').value;mcf.tk=$('#mcTk').value;const a=parseAmt($('#mcAmt').value);if(a>=2.5e5)mcf.amt=a};
+ if(d.mck){keep();mcf.kind=d.mck;openLaunch()}else if(d.mccol){keep();mcf.col=d.mccol;openLaunch()}else if(d.mcamt){keep();mcf.amt=+d.mcamt;openLaunch()}else if(d.mcsup){keep();mcf.sup=+d.mcsup;openLaunch()}else if(d.mcshare){keep();mcf.share=+d.mcshare;openLaunch()}else if(t.hasAttribute('data-mcgo'))mcLaunch();
 });
-box.addEventListener('input',e=>{if(!mcf||!['mcName','mcTk'].includes(e.target.id))return;const p=box.querySelector('.mcprev');if(p)p.innerHTML=`${coinLogo(mcf.col,($('#mcTk').value||'?').toUpperCase(),64)}<b>${esc($('#mcName').value||'Your coin')}</b><span class="hint">$${esc(($('#mcTk').value||'TICKER').toUpperCase())}</span>`});
+box.addEventListener('input',e=>{if(mcf&&e.target.id==='mcAmt'){const a=parseAmt(e.target.value),g=$('#mcGo');$('#mcErr').textContent='';if(a>=2.5e5){mcf.amt=a;$('#mcPrev').innerHTML=mcPrev();box.querySelectorAll('[data-mcamt]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mcamt===a))}g.textContent=a>=2.5e5?`Launch for ${fmt(a)}`:'Launch';g.disabled=!(a>=2.5e5&&a<=S.cash);return}
+ if(!mcf||!['mcName','mcTk'].includes(e.target.id))return;const p=box.querySelector('.mcprev');if(p)p.innerHTML=`${coinLogo(mcf.col,($('#mcTk').value||'?').toUpperCase(),64)}<b>${esc($('#mcName').value||'Your coin')}</b><span class="hint">$${esc(($('#mcTk').value||'TICKER').toUpperCase())}</span>`});
 let csel=null;
 const moodOf=()=>{const ix=cx().idx,a=ix[Math.max(0,ix.length-8)],v=Math.max(0,Math.min(100,50+(ix[ix.length-1]/a-1)*250));return[Math.round(v),v<20?'Extreme fear':v<40?'Fear':v<60?'Neutral':v<80?'Greed':'Extreme greed']};
 function cryptoHTML(){
@@ -3212,11 +3248,16 @@ function cryptoHTML(){
  const buyAmts=tk=>{const mx=cMaxUsd(tk);return[100,1e3,1e4,1e5,1e6,1e7,1e8,1e9].filter(x=>x<mx).slice(-3)};
  const row=c=>{const q=X.q[c.tk],h=O[c.tk],open=csel===c.tk,ch=chg(q.p,q.o);
   return`<div class="srow${open?' open':''}${h?' mine':''}"><button class="shead" data-cx="${c.tk}" aria-expanded="${open}"><span class="tk ctk">${coinLogo(c.col,c.tk.slice(0,1),30)}<span><b>${c.tk}</b> <span class="hint">${c.kind==='meme'?'Meme':c.kind==='stable'?'Stablecoin':''}</span><small>${c.name}${h?` · you own ${fmt(h.n*q.p)}`:''}</small></span></span><span class="spk">${spark(q.h.slice(-30),80,28)}</span><span class="px"><b>${cfmt(q.p)}</b>${pctS(ch)}</span></button>${open?coinDetail(c,buyAmts(c.tk)):''}</div>`};
- const mine=myc().map(m=>{const k=MCK[m.kind],val=m.own*m.p,cap=m.sup*m.p;return`<article class="icard mcoin"><div class="pb"><div class="mchead">${coinLogo(m.col,m.tk,48)}<div><h3>${esc(m.name)} <span class="hint">$${m.tk}</span></h3><p class="meta">${k.n}${m.listed?' · on a big exchange':''}${m.util?` · utility ${m.util}/3`:''} · launched day ${m.born}</p></div><div class="px"><b>${cfmt(m.p)}</b>${pctS(chg(m.p,m.o))}</div></div>
+ const mine=myc().map(m=>{const k=MCK[m.kind],val=m.own*m.p,cap=mcCap(m),nl=MCL[m.lad||0],g=CGOAL[S.cgoal||0],gt=g?g[2]():0,pc=g?Math.min(100,cap/gt*100):100,ar=mcAdRate(m),left=mcLeft(m),fl=mcFloor(m);
+  const req=nl?[`<span class="${m.util>=nl[3]?'pos':'neg'}">utility ${Math.min(m.util,nl[3])}/${nl[3]}</span>`,nl[4]?`<span class="${m.listed?'pos':'neg'}">on a big exchange</span>`:'',nl[5]?`<span class="${(m.hd||0)>=nl[6]?'pos':'neg'}">hype ${nl[5]}+ for ${nl[6]} days in a row (${Math.min(m.hd||0,nl[6])} so far)</span>`:''].filter(Boolean).join(' · '):'';
+  return`<article class="icard mcoin"><div class="pb"><div class="mchead">${coinLogo(m.col,m.tk,48)}<div><h3>${esc(m.name)} <span class="hint">$${m.tk}</span></h3><p class="meta">${k.n}${m.listed?' · on a big exchange':''} · utility ${m.util}/10 · launched day ${m.born}</p></div><div class="px"><b>${cfmt(m.p)}</b>${pctS(chg(m.p,m.o))}</div></div>
   <div class="schart">${spark(m.h,300,70,1)}</div>
-  <div class="sinfo"><div><span>Coin value</span><b>${fmt(cap)}</b></div><div><span>You hold</span><b>${num(m.own)}</b><small>${(m.own/m.sup*100).toFixed(0)}% of supply</small></div><div><span>Worth</span><b>${fmt(val)}</b><small>counts as ${fmt(val*.5)} in net worth</small></div><div><span>Hype</span><b>${Math.round(m.hype)}</b><div class="meter"><i style="width:${m.hype}%;background:${m.col}"></i></div></div></div>
-  <div class="trade"><span>Grow</span>${Object.keys(MCACT).map(a=>{const[l,f,n]=MCACT[a],cost=m.base*f,off=(a==='list'&&m.listed)||(a==='util'&&m.util>=3);return`<button class="btn" data-mca="${m.id}|${a}" ${off||S.cash<cost?'disabled':''}>${l} <small>${off?'done':fmt(cost)+' · '+n}</small></button>`}).join('')}</div>
-  <div class="trade"><span>Sell</span>${[.1,.25,.5,1].map(f=>`<button class="btn ghost" data-mcs="${m.id}|${f}">${f>=1?'All':f*100+'%'} <small>about ${fmt(m.own*f*m.p*Math.max(.2,1-.4*m.own*f/m.sup))}</small></button>`).join('')}</div></div></article>`}).join('');
+  <div class="sinfo"><div><span>Coin value</span><b>${fmt(cap)}</b><small>rank #${mcRank(m)} of ${COINS.length+myc().length}</small></div><div><span>You hold</span><b>${num(m.own)}</b><small>${(m.own/m.sup*100).toFixed(0)}% of supply</small></div><div><span>Worth</span><b>${fmt(val)}</b><small>counts as ${fmt(val*.5)} in net worth</small></div><div><span>Hype</span><b>${Math.round(m.hype)}</b><div class="meter"><i style="width:${m.hype}%;background:${m.col}"></i></div>${fl?`<small>never below ${fl}</small>`:''}</div><div><span>Adoption</span><b class="${ar>0?'pos':ar<0?'neg':''}">${ar>0?'+':ar<0?'−':''}${(Math.abs(ar)*100).toFixed(2)}%/day</b><small>${ar>0?'growing':ar<0?'hype too low':'needs hype 40+ and utility 3'}</small></div><div><span>Can sell today</span><b>${fmt(left)}</b><small>before buyers run out</small></div></div>
+  ${g?`<div class="mcgoal"><div class="gk"><b>🏆 ${g[0]}</b><small class="hint">${fmt(cap)} of ${fmt(gt)} · ${pc.toFixed(pc<10?1:0)}%</small></div><div class="meter"><i style="width:${pc}%;background:#d4a017"></i></div><small class="hint">${g[1]}. Reward: +${g[3]} fame. Goal ${(S.cgoal||0)+1} of ${CGOAL.length}.</small></div>`:`<p class="pos" style="margin:12px 0 4px">🏆 Every coin goal done: you made the world’s money.</p>`}
+  <div class="mclad"><span class="hint">Adoption ladder · ${m.lad||0} of ${MCL.length} done</span>${m.lad?`<div class="mcchips">${MCL.slice(0,m.lad).map(l=>`<span>✓ ${l[0]} ×${l[1]}</span>`).join('')}</div>`:''}
+  ${nl?`<div class="mcstep"><div><b>${nl[0]}</b><small class="hint">${nl[1]}× the coin’s core value. Needs ${req}.</small></div><button class="btn" data-mca="${m.id}|lad" ${!mcLadOk(m)||S.cash<m.base*nl[2]?'disabled':''}>${fmt(m.base*nl[2])}</button></div>`:'<small class="pos">The whole ladder is done.</small>'}</div>
+  <div class="trade"><span>Grow</span>${Object.keys(MCACT).map(a=>{const[l,f,n]=MCACT[a],cost=a==='util'?mcUtilCost(m):m.base*f,off=(a==='list'&&m.listed)||(a==='util'&&m.util>=10);return`<button class="btn" data-mca="${m.id}|${a}" ${off||S.cash<cost?'disabled':''}>${l} <small>${off?'done':fmt(cost)+' · '+(a==='util'?`level ${m.util+1} of 10`:n)}</small></button>`}).join('')}</div>
+  <div class="trade"><span>Sell</span><button class="btn ghost" data-mcs="${m.id}|max" ${left<1?'disabled':''}>Today’s max <small>${fmt(Math.min(left,m.own*m.p))}</small></button>${[.1,.25,.5,1].map(f=>`<button class="btn ghost" data-mcs="${m.id}|${f}">${f>=1?'All':f*100+'%'} <small>about ${fmt(mcEst(m,m.own*f))}</small></button>`).join('')}</div></div></article>`}).join('');
  return`<div class="pstats"><div><span>Your crypto</span><b>${fmt(v)}</b></div><div><span>Today</span><b class="${today>=0?'pos':'neg'}">${today>=0?'+':'−'}${fmt(Math.abs(today))}</b></div><div><span>Gain on what you paid</span><b class="${v-basis>=0?'pos':'neg'}">${v-basis>=0?'+':'−'}${fmt(Math.abs(v-basis))}</b></div><div><span>Staking</span><b class="pos">+${fmt(stakeDay())}/day</b></div><div><span>Market mood</span><b class="${mood>=50?'pos':'neg'}">${ml}</b> <span class="hint">${mood}/100</span></div></div>
  <p class="hint">Crypto swings far harder than stocks. Meme coins can double or crash in days. Stablecoins hold $1 and pay interest. Some coins pay you for staking them. Every coin here is a parody.</p>
  <div class="seth" style="margin-top:14px"><h3>Your coins</h3><button class="btn" data-mclaunch ${myc().length>=3?'disabled':''}>${myc().length>=3?'3 coins max':'Launch your own coin'}</button></div>
@@ -3405,6 +3446,9 @@ const ACH=[
  ['div','Dividend king','Earn $1 million in dividends','g','Investing',()=>[ist().div||0,1e6]],
  ['crypto','HODL','Buy any crypto','b','Investing',()=>[Object.keys(cown()).length||myc().length?1:0,1]],
  ['coin','Coin creator','Launch your own coin','s','Investing',()=>[ist().coins||0,1]],
+ ['flip','Flipped','Make your coin worth more than Bitcorn','g','Investing',()=>[S.cgoal||0,1]],
+ ['cxking','Crypto king','Make your coin bigger than all other crypto put together','p','Investing',()=>[S.cgoal||0,2]],
+ ['worldcoin','World money','Make your coin worth $10,000T','p','Investing',()=>[S.cgoal||0,6]],
  ['vault','Dragon’s hoard','Build a vault','s','Investing',()=>[props().some(p=>p.vault!=null)?1:0,1]],
  ['gold','Gold rush','Own 10,000 oz of gold','g','Investing',()=>[S.mtl?mtl().gold.own:0,1e4]],
  ['rich200','On the list','Make the Forbz Rich 200','g','Fame',()=>[myRank()?1:0,1]],
